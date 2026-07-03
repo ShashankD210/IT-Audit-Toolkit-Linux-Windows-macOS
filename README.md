@@ -1,0 +1,99 @@
+# IT Audit Toolkit — Linux, Windows & macOS
+
+A practical, open-source-first toolkit for auditing endpoint and server security posture across the three major operating systems. It has two parts:
+
+1. **Recommended open-source tools** — battle-tested projects to install for deep, ongoing auditing.
+2. **Included scripts** — lightweight, dependency-free collectors (`scripts/linux/linux_audit.sh`, `scripts/macos/macos_audit.sh`, `scripts/windows/windows_audit.ps1`) you can run immediately on any machine, no installs required, to get a fast baseline report.
+
+Use the scripts for quick point-in-time snapshots and pre-audit triage. Use the recommended tools below for continuous monitoring, compliance scoring, and deeper checks (rootkits, CIS benchmarks, vulnerability data, etc.).
+
+---
+
+## 1. Cross-platform (works on all three)
+
+| Tool | Purpose | Link |
+|---|---|---|
+| **osquery** | Query OS state (processes, users, network, packages) via SQL. Great for fleet-wide auditing and building your own checks. | osquery.io |
+| **OpenSCAP / SCAP Workbench** | Run CIS/DISA STIG benchmark scans and get pass/fail compliance reports. | open-scap.org |
+| **Wazuh** | Free, open-source SIEM + host intrusion detection (file integrity monitoring, log analysis, CIS-CAT integration). Good if you want ongoing monitoring, not just one-off audits. | wazuh.com |
+| **Nmap** | Network-facing audit: open ports, service/version detection, and NSE scripts for vuln checks. | nmap.org |
+| **Lynis** | Actually cross-platform (Linux/macOS/Unix) — see below, but worth noting it also runs on macOS. | cisofy.com/lynis |
+
+## 2. Linux
+
+| Tool | Purpose |
+|---|---|
+| **Lynis** | The gold standard for Linux/Unix hardening audits — hundreds of checks (SSH, firewall, kernel, file permissions, PAM, etc.) with a hardening index score. `apt install lynis` / `sudo lynis audit system` |
+| **rkhunter / chkrootkit** | Rootkit and malware signature scanning. |
+| **OpenSCAP `oscap`** | CIS Benchmark / DISA STIG compliance scanning with remediation scripts. |
+| **AIDE** | File integrity monitoring (detects unauthorized file changes). |
+| **Auditd (audit framework)** | Kernel-level auditing of syscalls, file access, and user actions — built into most distros, just needs configuring rules. |
+| **Fail2ban** | Not an auditor per se, but auditing its config/logs tells you brute-force exposure. |
+
+## 3. Windows
+
+| Tool | Purpose |
+|---|---|
+| **Microsoft Sysinternals Suite** (Autoruns, Process Explorer, TCPView, Sigcheck) | Free from Microsoft — inspect startup persistence, running processes, signed binaries, live network connections. |
+| **CIS-CAT Lite** | Free CIS Benchmark compliance scanner for Windows (and other OSes) with a scored report. |
+| **OpenSCAP / SCAP Workbench** | Same as above — DISA STIG / CIS scans for Windows too. |
+| **PingCastle** | Free Active Directory security audit tool — excellent if the machine is domain-joined or you're auditing an AD environment. |
+| **Windows Defender / `Get-MpComputerStatus`** | Built-in; confirm real-time protection, definitions, and last scan are current. |
+| **osquery** | Same cross-platform querying, works well on Windows fleets too. |
+
+## 4. macOS
+
+| Tool | Purpose |
+|---|---|
+| **osquery** | Same as above, first-class macOS support. |
+| **Lynis** | Also supports macOS system hardening checks. |
+| **Santa** (Google) | Binary allow/deny-listing — audit what's been allowed to execute. |
+| **LuLu** (Objective-See) | Free outbound firewall — useful to audit network egress behavior. |
+| **BlockBlock / KnockKnock / TaskExplorer** (Objective-See suite) | Free tools specifically built to audit persistence mechanisms (launch agents/daemons, login items) — a common macOS malware vector. |
+| **mSCP (macOS Security Compliance Project)** | NIST/CIS-aligned, Apple-endorsed open-source project for generating and auditing against macOS hardening baselines. |
+
+---
+
+## How to use the included scripts
+
+```bash
+# Linux
+cd scripts/linux
+chmod +x linux_audit.sh
+sudo ./linux_audit.sh          # sudo recommended for full visibility
+
+# macOS  
+cd scripts/macos
+chmod +x macos_audit.sh
+sudo ./macos_audit.sh
+```
+
+```powershell
+# Windows (run PowerShell as Administrator)
+cd scripts/windows
+Set-ExecutionPolicy -Scope Process Bypass
+.\windows_audit.ps1
+```
+
+Each script:
+- Requires no installation — uses only tools built into the OS.
+- Generates 3 output formats: TXT (plain text), HTML (styled web report), and JSON (machine-readable).
+- Is read-only / non-destructive — it only inspects and reports, never changes system state.
+
+### What the scripts check
+- OS/kernel version & patch level
+- Local user accounts, admin/root-level accounts, password policy signals
+- Listening network ports and services
+- Firewall status
+- Installed software inventory
+- Startup/persistence items (cron, launchd, scheduled tasks, services, autoruns)
+- Disk usage and encryption status (FileVault / BitLocker where checkable)
+- Recent/failed login activity
+- Risky configuration flags (e.g., SSH root login, SUID binaries, Defender status)
+
+### Suggested audit workflow
+1. Run the relevant script on each target machine → collect the text reports centrally.
+2. Run **Lynis** (Linux/macOS) or **CIS-CAT Lite** (Windows) for a scored compliance baseline.
+3. Run **OpenSCAP** against a CIS or STIG profile if you need a formal compliance report.
+4. For fleets, deploy **osquery** (optionally fed into **Wazuh**) for continuous, queryable visibility instead of one-off scans.
+5. Run **Nmap** from an external vantage point to confirm the network-facing attack surface matches what the host-level scan reported.

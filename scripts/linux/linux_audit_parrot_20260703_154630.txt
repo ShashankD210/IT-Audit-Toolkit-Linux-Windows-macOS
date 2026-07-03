@@ -1,0 +1,765 @@
+Linux IT Audit Report
+Generated: Friday 03 July 2026 03:46:30 PM IST
+Host: parrot
+
+========================================
+== System Identification
+========================================
+
+$ cat /etc/os-release
+PRETTY_NAME="Parrot Security 7.3 (echo)"
+NAME="Parrot Security"
+VERSION_ID="7.3"
+VERSION="7.3 (echo)"
+VERSION_CODENAME=echo
+DEBIAN_VERSION_FULL=13.5
+ID=parrot
+ID_LIKE=debian
+HOME_URL="https://www.parrotsec.org/"
+SUPPORT_URL="https://www.parrotsec.org/docs"
+BUG_REPORT_URL="https://gitlab.com/parrotsec/"
+
+$ uname -a
+Linux parrot 7.0.9+parrot7-amd64 #1 SMP PREEMPT_DYNAMIC Parrot 7.0.9-1parrot1 (2026-05-28) x86_64 GNU/Linux
+
+$ uptime
+ 15:46:30 up  7:43,  1 user,  load average: 6.76, 6.58, 5.32
+
+========================================
+== Patch / Update Status
+========================================
+
+$ apt list --upgradable 2>/dev/null
+Listing...
+
+========================================
+== CPU / Memory / Disk
+========================================
+
+$ lscpu | head -20
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  2
+On-line CPU(s) list:                     0,1
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD A9-9425 RADEON R5, 5 COMPUTE CORES 2C+3G
+CPU family:                              21
+Model:                                   112
+Thread(s) per core:                      1
+Core(s) per socket:                      2
+Socket(s):                               1
+Stepping:                                0
+Frequency boost:                         enabled
+CPU(s) scaling MHz:                      109%
+CPU max MHz:                             3100.0000
+CPU min MHz:                             1400.0000
+BogoMIPS:                                6188.25
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good acc_power nopl nonstop_tsc cpuid extd_apicid aperfmperf pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs xop skinit wdt lwp fma4 tce nodeid_msr tbm perfctr_core perfctr_nb bpext ptsc mwaitx cpb hw_pstate ssbd ibpb vmmcall fsgsbase bmi1 avx2 smep bmi2 xsaveopt arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif overflow_recov
+
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:            14Gi       8.5Gi       627Mi       236Mi       6.0Gi       6.1Gi
+Swap:           16Gi       4.0Ki        16Gi
+
+$ df -hT
+Filesystem     Type      Size  Used Avail Use% Mounted on
+udev           devtmpfs  7.3G     0  7.3G   0% /dev
+tmpfs          tmpfs     1.5G  1.5M  1.5G   1% /run
+efivarfs       efivarfs   84K   74K  5.1K  94% /sys/firmware/efi/efivars
+/dev/sda2      btrfs     223G   98G  123G  45% /
+tmpfs          tmpfs     7.4G   31M  7.3G   1% /dev/shm
+tmpfs          tmpfs     5.0M   12K  5.0M   1% /run/lock
+tmpfs          tmpfs     1.0M     0  1.0M   0% /run/credentials/systemd-journald.service
+tmpfs          tmpfs     7.4G   33M  7.3G   1% /tmp
+/dev/sda2      btrfs     223G   98G  123G  45% /home
+/dev/sda1      vfat      300M  324K  300M   1% /boot/efi
+tmpfs          tmpfs     1.0M     0  1.0M   0% /run/credentials/getty@tty1.service
+tmpfs          tmpfs     1.5G  140K  1.5G   1% /run/user/1000
+
+========================================
+== User Accounts
+========================================
+
+$ cat /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+sync:x:4:65534:sync:/bin:/bin/sync
+games:x:5:60:games:/usr/games:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+mail:x:8:8:mail:/var/mail:/usr/sbin/nologin
+news:x:9:9:news:/var/spool/news:/usr/sbin/nologin
+uucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin
+proxy:x:13:13:proxy:/bin:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+backup:x:34:34:backup:/var/backups:/usr/sbin/nologin
+list:x:38:38:Mailing List Manager:/var/list:/usr/sbin/nologin
+irc:x:39:39:ircd:/run/ircd:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+dhcpcd:x:100:65534:DHCP Client Daemon:/usr/lib/dhcpcd:/bin/false
+mysql:x:101:102:MariaDB Server:/nonexistent:/bin/false
+tss:x:102:104:TPM software stack:/var/lib/tpm:/bin/false
+systemd-coredump:x:991:991:systemd Core Dumper:/:/usr/sbin/nologin
+uuidd:x:103:106::/run/uuidd:/usr/sbin/nologin
+debian-tor:x:104:107::/var/lib/tor:/bin/false
+iodine:x:105:65534::/run/iodine:/usr/sbin/nologin
+messagebus:x:990:990:System Message Bus:/nonexistent:/usr/sbin/nologin
+tcpdump:x:106:108::/nonexistent:/usr/sbin/nologin
+redis:x:107:110::/var/lib/redis:/usr/sbin/nologin
+arpwatch:x:108:111:ARP Watcher:/var/lib/arpwatch:/bin/sh
+stunnel4:x:989:989:stunnel service system account:/var/run/stunnel4:/usr/sbin/nologin
+sshd:x:988:65534:sshd user:/run/sshd:/usr/sbin/nologin
+dnsmasq:x:999:65534:dnsmasq:/var/lib/misc:/usr/sbin/nologin
+sslh:x:109:113::/nonexistent:/usr/sbin/nologin
+ntpsec:x:110:114::/nonexistent:/usr/sbin/nologin
+avahi:x:111:115:Avahi mDNS daemon:/run/avahi-daemon:/usr/sbin/nologin
+postgres:x:112:118:PostgreSQL administrator:/var/lib/postgresql:/bin/bash
+usbmux:x:113:46:usbmux daemon:/var/lib/usbmux:/usr/sbin/nologin
+_flatpak:x:114:119:Flatpak system-wide installation helper:/nonexistent:/usr/sbin/nologin
+cups-pk-helper:x:115:117:user for cups-pk-helper service:/nonexistent:/usr/sbin/nologin
+geoclue:x:116:121::/var/lib/geoclue:/usr/sbin/nologin
+lightdm:x:117:122:Light Display Manager:/var/lib/lightdm:/bin/false
+sddm:x:118:123:Simple Desktop Display Manager:/var/lib/sddm:/bin/false
+beef-xss:x:119:124::/var/lib/beef-xss:/usr/sbin/nologin
+saned:x:120:125::/var/lib/saned:/usr/sbin/nologin
+polkitd:x:986:986:User for polkitd:/:/usr/sbin/nologin
+rtkit:x:121:126:RealtimeKit:/proc:/usr/sbin/nologin
+colord:x:122:127:colord colour management daemon:/var/lib/colord:/usr/sbin/nologin
+_bloodhound:x:123:128::/var/lib/bloodhound:/usr/sbin/nologin
+maverick:x:1000:1002:maverick:/home/maverick:/bin/bash
+clamav:x:124:130::/var/lib/clamav:/bin/false
+Debian-exim:x:125:131::/var/spool/exim4:/usr/sbin/nologin
+_aide:x:985:985:Advanced Intrusion Detection Environment:/var/lib/aide:/usr/sbin/nologin
+
+Accounts with UID 0 (root-equivalent):
+
+$ awk -F: '($3 == 0) {print}' /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+
+Users with a login shell:
+
+$ awk -F: '$7 !~ /(nologin|false)$/ {print $1, $7}' /etc/passwd
+root /bin/bash
+sync /bin/sync
+arpwatch /bin/sh
+postgres /bin/bash
+maverick /bin/bash
+
+Sudoers:
+
+$ cat /etc/sudoers 2>/dev/null; ls /etc/sudoers.d/ 2>/dev/null
+#
+# This file MUST be edited with the 'visudo' command as root.
+#
+# Please consider adding local content in /etc/sudoers.d/ instead of
+# directly modifying this file.
+#
+# See the man page for details on how to write a sudoers file.
+#
+Defaults	env_reset
+Defaults	mail_badpass
+Defaults	secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# This fixes CVE-2005-4890 and possibly breaks some versions of kdesu
+# (#1011624, https://bugs.kde.org/show_bug.cgi?id=452532)
+Defaults	use_pty
+
+# This preserves proxy settings from user environments of root
+# equivalent users (group sudo)
+#Defaults:%sudo env_keep += "http_proxy https_proxy ftp_proxy all_proxy no_proxy"
+
+# This allows running arbitrary commands, but so does ALL, and it means
+# different sudoers have their choice of editor respected.
+#Defaults:%sudo env_keep += "EDITOR"
+
+# Completely harmless preservation of a user preference.
+#Defaults:%sudo env_keep += "GREP_COLOR"
+
+# While you shouldn't normally run git as root, you need to with etckeeper
+#Defaults:%sudo env_keep += "GIT_AUTHOR_* GIT_COMMITTER_*"
+
+# Per-user preferences; root won't have sensible values for them.
+#Defaults:%sudo env_keep += "EMAIL DEBEMAIL DEBFULLNAME"
+
+# "sudo scp" or "sudo rsync" should be able to use your SSH agent.
+#Defaults:%sudo env_keep += "SSH_AGENT_PID SSH_AUTH_SOCK"
+
+# Ditto for GPG agent
+#Defaults:%sudo env_keep += "GPG_AGENT_INFO"
+
+# Host alias specification
+
+# User alias specification
+
+# Cmnd alias specification
+
+# User privilege specification
+root	ALL=(ALL:ALL) ALL
+
+# Allow members of group sudo to execute any command
+%sudo	ALL=(ALL:ALL) ALL
+
+# See sudoers(5) for more information on "@include" directives:
+
+@includedir /etc/sudoers.d
+10-installer
+README
+
+Accounts with empty passwords:
+
+$ awk -F: '($2 == "") {print}' /etc/shadow 2>/dev/null
+
+
+========================================
+== Password / Login Policy
+========================================
+
+$ cat /etc/login.defs | grep -E 'PASS_(MAX|MIN)_DAYS|PASS_MIN_LEN'
+#	PASS_MAX_DAYS	Maximum number of days a password may be used.
+#	PASS_MIN_DAYS	Minimum number of days allowed between password changes.
+PASS_MAX_DAYS   90
+PASS_MIN_DAYS   1
+
+$ cat /etc/security/pwquality.conf 2>/dev/null
+# Configuration for systemwide password quality limits
+# Defaults:
+#
+# Number of characters in the new password that must not be present in the
+# old password.
+# difok = 1
+#
+# Minimum acceptable size for the new password (plus one if
+# credits are not disabled which is the default). (See pam_cracklib manual.)
+# Cannot be set to lower value than 6.
+# minlen = 8
+#
+# The maximum credit for having digits in the new password. If less than 0
+# it is the minimum number of digits in the new password.
+# dcredit = 0
+#
+# The maximum credit for having uppercase characters in the new password.
+# If less than 0 it is the minimum number of uppercase characters in the new
+# password.
+# ucredit = 0
+#
+# The maximum credit for having lowercase characters in the new password.
+# If less than 0 it is the minimum number of lowercase characters in the new
+# password.
+# lcredit = 0
+#
+# The maximum credit for having other characters in the new password.
+# If less than 0 it is the minimum number of other characters in the new
+# password.
+# ocredit = 0
+#
+# The minimum number of required classes of characters for the new
+# password (digits, uppercase, lowercase, others).
+# minclass = 0
+#
+# The maximum number of allowed consecutive same characters in the new password.
+# The check is disabled if the value is 0.
+# maxrepeat = 0
+#
+# The maximum number of allowed consecutive characters of the same class in the
+# new password.
+# The check is disabled if the value is 0.
+# maxclassrepeat = 0
+#
+# Whether to check for the words from the passwd entry GECOS string of the user.
+# The check is enabled if the value is not 0.
+# gecoscheck = 0
+#
+# Whether to check for the words from the cracklib dictionary.
+# The check is enabled if the value is not 0.
+# dictcheck = 1
+#
+# Whether to check if it contains the user name in some form.
+# The check is enabled if the value is not 0.
+# usercheck = 1
+#
+# Length of substrings from the username to check for in the password
+# The check is enabled if the value is greater than 0 and usercheck is enabled.
+# usersubstr = 0
+#
+# Whether the check is enforced by the PAM module and possibly other
+# applications.
+# The new password is rejected if it fails the check and the value is not 0.
+# enforcing = 1
+#
+# Path to the cracklib dictionaries. Default is to use the cracklib default.
+# dictpath =
+#
+# Prompt user at most N times before returning with error. The default is 1.
+# retry = 3
+#
+# Enforces pwquality checks on the root user password.
+# Enabled if the option is present.
+# enforce_for_root
+#
+# Skip testing the password quality for users that are not present in the
+# /etc/passwd file.
+# Enabled if the option is present.
+# local_users_only
+
+========================================
+== Network — Listening Ports & Interfaces
+========================================
+
+$ ip a
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host noprefixroute 
+       valid_lft forever preferred_lft forever
+2: enp1s0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc fq_codel state DOWN group default qlen 1000
+    link/ether 7c:8a:e1:70:a6:ab brd ff:ff:ff:ff:ff:ff
+    altname enx7c8ae170a6ab
+3: wlp2s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 00:45:e2:59:dd:7d brd ff:ff:ff:ff:ff:ff
+    altname wlx0045e259dd7d
+    inet 192.168.31.11/24 brd 192.168.31.255 scope global dynamic noprefixroute wlp2s0
+       valid_lft 27979sec preferred_lft 27979sec
+    inet6 2409:40c2:3085:e740:20a3:aa73:c1cc:e53d/64 scope global dynamic noprefixroute 
+       valid_lft 14387sec preferred_lft 14387sec
+    inet6 fe80::ee49:3c9d:a750:480c/64 scope link noprefixroute 
+       valid_lft forever preferred_lft forever
+4: tailscale0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1280 qdisc fq_codel state UNKNOWN group default qlen 500
+    link/none 
+    inet6 fe80::201a:ce51:c4c8:6152/64 scope link stable-privacy proto kernel_ll 
+       valid_lft forever preferred_lft forever
+
+$ ss -tulnp
+Netid State  Recv-Q Send-Q                             Local Address:Port  Peer Address:PortProcess                                  
+udp   UNCONN 0      0                                  192.168.31.11:123        0.0.0.0:*    users:(("ntpd",pid=1893,fd=22))         
+udp   UNCONN 0      0                                      127.0.0.1:123        0.0.0.0:*    users:(("ntpd",pid=1893,fd=18))         
+udp   UNCONN 0      0                                        0.0.0.0:123        0.0.0.0:*    users:(("ntpd",pid=1893,fd=17))         
+udp   UNCONN 0      0                                        0.0.0.0:41641      0.0.0.0:*    users:(("tailscaled",pid=1870,fd=20))   
+udp   UNCONN 0      0                                              *:60126            *:*    users:(("firefox-esr",pid=10750,fd=124))
+udp   UNCONN 0      0             [fe80::ee49:3c9d:a750:480c]%wlp2s0:123           [::]:*    users:(("ntpd",pid=1893,fd=24))         
+udp   UNCONN 0      0      [2409:40c2:3085:e740:20a3:aa73:c1cc:e53d]:123           [::]:*    users:(("ntpd",pid=1893,fd=23))         
+udp   UNCONN 0      0         [fe80::201a:ce51:c4c8:6152]%tailscale0:123           [::]:*    users:(("ntpd",pid=1893,fd=21))         
+udp   UNCONN 0      0                                          [::1]:123           [::]:*    users:(("ntpd",pid=1893,fd=19))         
+udp   UNCONN 0      0                                           [::]:123           [::]:*    users:(("ntpd",pid=1893,fd=16))         
+udp   UNCONN 0      0                                              *:49326            *:*    users:(("firefox-esr",pid=10750,fd=196))
+udp   UNCONN 0      0                                              *:33035            *:*    users:(("firefox-esr",pid=10750,fd=258))
+udp   UNCONN 0      0             [fe80::ee49:3c9d:a750:480c]%wlp2s0:546           [::]:*    users:(("NetworkManager",pid=998,fd=30))
+udp   UNCONN 0      0                                           [::]:41641         [::]:*    users:(("tailscaled",pid=1870,fd=19))   
+tcp   LISTEN 0      512                                    127.0.0.1:4096       0.0.0.0:*    users:(("kilo",pid=37734,fd=18))        
+
+========================================
+== Firewall Status
+========================================
+
+$ ufw status verbose 2>/dev/null
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp (OpenSSH)           ALLOW IN    Anywhere                  
+22/tcp                     ALLOW IN    Anywhere                  
+80/tcp                     ALLOW IN    Anywhere                  
+443/tcp                    ALLOW IN    Anywhere                  
+22/tcp (OpenSSH (v6))      ALLOW IN    Anywhere (v6)             
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+80/tcp (v6)                ALLOW IN    Anywhere (v6)             
+443/tcp (v6)               ALLOW IN    Anywhere (v6)             
+
+$ firewall-cmd --state 2>/dev/null; firewall-cmd --list-all 2>/dev/null
+
+
+$ iptables -L -n -v 2>/dev/null
+Chain INPUT (policy DROP 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+ 271K  301M ufw-before-logging-input  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+ 271K  301M ufw-before-input  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  412 42146 ufw-after-input  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ufw-after-logging-input  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ufw-reject-input  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ufw-track-input  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain FORWARD (policy DROP 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ufw-before-logging-forward  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ufw-before-forward  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ufw-after-forward  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ufw-after-logging-forward  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ufw-reject-forward  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ufw-track-forward  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain OUTPUT (policy ACCEPT 1 packets, 154 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+ 206K  507M ufw-before-logging-output  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+ 206K  507M ufw-before-output  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+ 9326  696K ufw-after-output  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+ 9326  696K ufw-after-logging-output  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+ 9326  696K ufw-reject-output  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+ 9326  696K ufw-track-output  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-after-forward (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-after-input (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  300 23796 ufw-skip-to-policy-input  udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:137
+    0     0 ufw-skip-to-policy-input  udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:138
+    0     0 ufw-skip-to-policy-input  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:139
+    0     0 ufw-skip-to-policy-input  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:445
+   10  5294 ufw-skip-to-policy-input  udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:67
+    0     0 ufw-skip-to-policy-input  udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:68
+  102 13056 ufw-skip-to-policy-input  all  --  *      *       0.0.0.0/0            0.0.0.0/0            ADDRTYPE match dst-type BROADCAST
+
+Chain ufw-after-logging-forward (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 3/min burst 10 LOG flags 0 level 4 prefix "[UFW BLOCK] "
+
+Chain ufw-after-logging-input (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 3/min burst 10 LOG flags 0 level 4 prefix "[UFW BLOCK] "
+
+Chain ufw-after-logging-output (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-after-output (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-before-forward (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 12
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+    0     0 ufw-user-forward  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-before-input (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+53819  216M ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0           
+ 217K   85M ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    3   156 ufw-logging-deny  all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
+    3   156 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 12
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+    2   666 ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:67 dpt:68
+  412 42146 ufw-not-local  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     udp  --  *      *       0.0.0.0/0            224.0.0.251          udp dpt:5353
+    0     0 ACCEPT     udp  --  *      *       0.0.0.0/0            239.255.255.250      udp dpt:1900
+  412 42146 ufw-user-input  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-before-logging-forward (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-before-logging-input (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-before-logging-output (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-before-output (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+53648  216M ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+ 143K  291M ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+ 9326  696K ufw-user-output  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-logging-allow (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 3/min burst 10 LOG flags 0 level 4 prefix "[UFW ALLOW] "
+
+Chain ufw-logging-deny (2 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    3   156 RETURN     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID limit: avg 3/min burst 10
+    0     0 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 3/min burst 10 LOG flags 0 level 4 prefix "[UFW BLOCK] "
+
+Chain ufw-not-local (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 RETURN     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ADDRTYPE match dst-type LOCAL
+    0     0 RETURN     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ADDRTYPE match dst-type MULTICAST
+  412 42146 RETURN     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ADDRTYPE match dst-type BROADCAST
+    0     0 ufw-logging-deny  all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 3/min burst 10
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-reject-forward (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-reject-input (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-reject-output (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-skip-to-policy-forward (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-skip-to-policy-input (7 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  412 42146 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-skip-to-policy-output (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-track-forward (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-track-input (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-track-output (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  785 47100 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate NEW
+ 8540  649K ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate NEW
+
+Chain ufw-user-forward (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-user-input (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22 /* 'dapp_OpenSSH' */
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:80
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:443
+
+Chain ufw-user-limit (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 3/min burst 5 LOG flags 0 level 4 prefix "[UFW LIMIT BLOCK] "
+    0     0 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-port-unreachable
+
+Chain ufw-user-limit-accept (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain ufw-user-logging-forward (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-user-logging-input (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-user-logging-output (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain ufw-user-output (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+========================================
+== SSH Configuration
+========================================
+
+$ grep -Ei '^(PermitRootLogin|PasswordAuthentication|PermitEmptyPasswords|Protocol|X11Forwarding)' /etc/ssh/sshd_config
+PermitRootLogin no
+PasswordAuthentication no
+PermitEmptyPasswords no
+PasswordAuthentication no
+X11Forwarding no
+X11Forwarding no
+Protocol 2
+
+========================================
+== Installed Packages (count)
+========================================
+
+$ dpkg -l | grep '^ii' | wc -l
+4143
+
+========================================
+== Running Services
+========================================
+
+$ systemctl list-units --type=service --state=running --no-pager
+  UNIT                          LOAD   ACTIVE SUB     DESCRIPTION
+  accounts-daemon.service       loaded active running Accounts Service
+  auditd.service                loaded active running Security Audit Logging Service
+  bluetooth.service             loaded active running Bluetooth service
+  cpupower-gui-helper.service   loaded active running cpupower-gui system helper
+  cron.service                  loaded active running Regular background program processing daemon
+  dbus.service                  loaded active running D-Bus System Message Bus
+  fail2ban.service              loaded active running Fail2Ban Service
+  getty@tty1.service            loaded active running Getty on tty1
+  haveged.service               loaded active running Entropy Daemon based on the HAVEGE algorithm
+  lightdm.service               loaded active running Light Display Manager
+  ModemManager.service          loaded active running Modem Manager
+  NetworkManager.service        loaded active running Network Manager
+  ntpsec.service                loaded active running Network Time Service
+  polkit.service                loaded active running Authorization Manager
+  power-profiles-daemon.service loaded active running Power Profiles daemon
+  rtkit-daemon.service          loaded active running RealtimeKit Scheduling Policy Service
+  smartmontools.service         loaded active running Self Monitoring and Reporting Technology (SMART) Daemon
+  switcheroo-control.service    loaded active running Switcheroo Control Proxy service
+  systemd-journald.service      loaded active running Journal Service
+  systemd-logind.service        loaded active running User Login Management
+  systemd-udevd.service         loaded active running Rule-based Manager for Device Events and Files
+  tailscaled.service            loaded active running Tailscale node agent
+  udisks2.service               loaded active running Disk Manager
+  unattended-upgrades.service   loaded active running Unattended Upgrades Shutdown
+  upower.service                loaded active running Daemon for power management
+  user@1000.service             loaded active running User Manager for UID 1000
+  uuidd.service                 loaded active running Daemon for generating UUIDs
+  wpa_supplicant.service        loaded active running WPA supplicant
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+28 loaded units listed.
+
+========================================
+== Scheduled Tasks (cron / systemd timers)
+========================================
+
+$ for u in /var/spool/cron/crontabs/*; do echo $u; cat $u 2>/dev/null; done
+/var/spool/cron/crontabs/*
+
+$ cat /etc/crontab 2>/dev/null
+# /etc/crontab: system-wide crontab
+# Unlike any other crontab you don't have to run the `crontab'
+# command to install the new version when you edit this file
+# and files in /etc/cron.d. These files also have username fields,
+# that none of the other crontabs do.
+
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name command to be executed
+17 *	* * *	root	cd / && run-parts --report /etc/cron.hourly
+25 6	* * *	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.daily; }
+47 6	* * 7	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.weekly; }
+52 6	1 * *	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.monthly; }
+#
+
+$ ls /etc/cron.d/ /etc/cron.daily/ 2>/dev/null
+/etc/cron.d/:
+e2scrub_all
+geoipupdate
+john
+ntpsec
+php
+sysstat
+
+/etc/cron.daily/:
+apache2
+apt-compat
+chkrootkit
+dailyaidecheck
+dpkg
+exim4-base
+lighttpd
+logrotate
+man-db
+rkhunter
+sysstat
+
+$ systemctl list-timers --no-pager
+NEXT                             LEFT LAST                              PASSED UNIT                         ACTIVATES
+Fri 2026-07-03 15:50:00 IST  3min 27s Fri 2026-07-03 15:40:21 IST     6min ago sysstat-collect.timer        sysstat-collect.service
+Fri 2026-07-03 16:09:00 IST     22min Fri 2026-07-03 15:39:21 IST     7min ago phpsessionclean.timer        phpsessionclean.service
+Fri 2026-07-03 21:44:05 IST  5h 57min Fri 2026-07-03 13:45:30 IST    45min ago apt-daily.timer              apt-daily.service
+Sat 2026-07-04 00:00:00 IST        8h Fri 2026-07-03 08:03:02 IST       6h ago chkrootkit.timer             chkrootkit.service
+Sat 2026-07-04 00:00:00 IST        8h Fri 2026-07-03 08:03:02 IST       6h ago dpkg-db-backup.timer         dpkg-db-backup.service
+Sat 2026-07-04 00:00:00 IST        8h Fri 2026-07-03 08:03:02 IST       6h ago exim4-base.timer             exim4-base.service
+Sat 2026-07-04 00:00:00 IST        8h -                                      - sysstat-rotate.timer         sysstat-rotate.service
+Sat 2026-07-04 00:00:05 IST        8h Fri 2026-07-03 08:03:03 IST       6h ago lighttpd-maint.timer         lighttpd-maint.service
+Sat 2026-07-04 00:03:10 IST        8h -                                      - lynis.timer                  lynis.service
+Sat 2026-07-04 00:04:33 IST        8h Fri 2026-07-03 08:28:02 IST 5h 58min ago logrotate.timer              logrotate.service
+Sat 2026-07-04 00:07:00 IST        8h -                                      - sysstat-summary.timer        sysstat-summary.service
+Sat 2026-07-04 01:56:34 IST       10h Fri 2026-07-03 08:11:02 IST       6h ago dailyaidecheck.timer         dailyaidecheck.service
+Sat 2026-07-04 03:41:08 IST       11h Fri 2026-07-03 12:14:21 IST 2h 12min ago man-db.timer                 man-db.service
+Sat 2026-07-04 06:12:06 IST       14h Fri 2026-07-03 08:17:21 IST       6h ago apt-daily-upgrade.timer      apt-daily-upgrade.service
+Sat 2026-07-04 06:25:00 IST       14h Fri 2026-07-03 08:03:02 IST       6h ago ntpsec-rotate-stats.timer    ntpsec-rotate-stats.service
+Sat 2026-07-04 09:37:59 IST       17h Fri 2026-07-03 08:18:02 IST       6h ago systemd-tmpfiles-clean.timer systemd-tmpfiles-clean.service
+Sat 2026-07-04 11:09:43 IST       19h Wed 2026-07-01 11:56:09 IST            - geoipupdate.timer            geoipupdate.service
+Sun 2026-07-05 03:10:22 IST 1 day 11h Sun 2026-06-28 09:03:34 IST            - e2scrub_all.timer            e2scrub_all.service
+Sun 2026-07-05 03:10:54 IST 1 day 11h Sun 2026-06-28 09:04:06 IST            - xfs_scrub_all.timer          xfs_scrub_all.service
+Mon 2026-07-06 01:04:03 IST    2 days Mon 2026-06-29 08:57:45 IST            - fstrim.timer                 fstrim.service
+
+20 timers listed.
+Pass --all to see loaded but inactive timers, too.
+
+========================================
+== SUID / SGID Binaries
+========================================
+
+$ find / -xdev -perm -4000 -o -perm -2000 -type f 2>/dev/null | head -50
+/usr/bin/chage
+/usr/bin/chfn
+/usr/bin/chsh
+/usr/bin/crontab
+/usr/bin/expiry
+/usr/bin/fusermount3
+/usr/bin/gpasswd
+/usr/bin/mount
+/usr/bin/newgidmap
+/usr/bin/newgrp
+/usr/bin/newuidmap
+/usr/bin/ntfs-3g
+/usr/bin/passwd
+/usr/bin/pkexec
+/usr/bin/ssh-agent
+/usr/bin/su
+/usr/bin/sudo
+/usr/bin/umount
+/usr/bin/vmware-user-suid-wrapper
+/usr/bin/dotlockfile
+/usr/lib/dbus-1.0/dbus-daemon-launch-helper
+/usr/lib/mysql/plugin/auth_pam_tool_dir/auth_pam_tool
+/usr/lib/openssh/ssh-keysign
+/usr/lib/polkit-1/polkit-agent-helper-1
+/usr/lib/x86_64-linux-gnu/utempter/utempter
+/usr/lib/xorg/Xorg.wrap
+/usr/lib/chromium/chrome-sandbox
+/usr/lib/virtualbox/VBoxHeadless
+/usr/lib/virtualbox/VBoxNetAdpCtl
+/usr/lib/virtualbox/VBoxNetDHCP
+/usr/lib/virtualbox/VBoxNetNAT
+/usr/lib/virtualbox/VBoxVolInfo
+/usr/lib/virtualbox/VirtualBoxVM
+/usr/sbin/pppd
+/usr/sbin/unix_chkpwd
+/usr/sbin/exim4
+/usr/share/codium/chrome-sandbox
+
+========================================
+== World-Writable Files (top-level scan, excludes /proc /sys)
+========================================
+
+$ find / -xdev -type f -perm -0002 2>/dev/null | grep -v -E '^/(proc|sys)' | head -50
+
+
+========================================
+== Recent / Failed Logins
+========================================
+
+$ last -a | head -30
+./linux_audit.sh: line 46: last: command not found
+
+$ lastb -a 2>/dev/null | head -30
+
+
+========================================
+== Kernel Hardening Signals
+========================================
+
+$ sysctl kernel.randomize_va_space net.ipv4.conf.all.rp_filter net.ipv4.ip_forward 2>/dev/null
+kernel.randomize_va_space = 2
+net.ipv4.conf.all.rp_filter = 1
+net.ipv4.ip_forward = 0
+
+
+Done. Full report saved to: linux_audit_parrot_20260703_154630.txt
