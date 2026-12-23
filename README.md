@@ -97,3 +97,16 @@ Each script:
 3. Run **OpenSCAP** against a CIS or STIG profile if you need a formal compliance report.
 4. For fleets, deploy **osquery** (optionally fed into **Wazuh**) for continuous, queryable visibility instead of one-off scans.
 5. Run **Nmap** from an external vantage point to confirm the network-facing attack surface matches what the host-level scan reported.
+
+## Report handling and privacy
+
+**Important:** TXT, HTML, and JSON reports may expose hostnames, usernames, IP addresses,
+installed software, listening services, scheduled tasks, and authentication-event metadata.
+Store reports securely, restrict access, and redact them before sharing. Do not commit
+reports from real systems to a public repository. Generated report files are excluded by
+the repository's `.gitignore`; this does not remove files already tracked by Git.
+
+The included collectors are point-in-time inventory tools, not a certification of
+compliance or a substitute for a qualified security assessment. Review each finding in
+the context of the host's role and approved security baseline before taking remediation
+action.

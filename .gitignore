@@ -1,0 +1,9 @@
+# Generated endpoint audit reports (may contain sensitive environment data)
+**/*_audit_*.txt
+**/*_audit_*.html
+**/*_audit_*.json
+
+# Local test and tooling artifacts
+.DS_Store
+Thumbs.db
+*.log

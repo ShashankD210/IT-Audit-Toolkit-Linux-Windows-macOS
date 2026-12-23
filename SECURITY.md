@@ -1,21 +1,28 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+This project is currently maintained on the default branch (`main`). Security fixes are
+provided on a best-effort basis for the latest revision. No older release series are
+currently designated as supported.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Reporting a vulnerability
 
-## Reporting a Vulnerability
+Please do not report vulnerabilities in public issues.
 
-Use this section to tell people how to report a vulnerability.
+Use GitHub's **Report a vulnerability** flow in the repository's Security tab to submit
+a private vulnerability report. Include the affected file/version, impact, reproduction
+steps, and any suggested mitigation. Do not include real credentials, personal data,
+or unredacted audit output.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+The maintainers will acknowledge a report as soon as reasonably practical, assess its
+severity and reproducibility, and coordinate a fix and disclosure timeline with the
+reporter. If private vulnerability reporting is unavailable, contact the maintainer
+through the email address listed on the GitHub profile.
+
+## Audit data handling
+
+Audit reports can contain usernames, hostnames, IP addresses, installed software,
+network exposure, security configuration, and authentication-event metadata. Treat
+reports as sensitive operational data. Review and redact them before sharing; do not
+commit real machine reports to a public repository.
