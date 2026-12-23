@@ -8,6 +8,13 @@
 
 set -uo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPORT_HELPER="${SCRIPT_DIR}/../common/report.py"
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "ERROR: Python 3 is required to generate safe HTML/JSON reports." >&2
+    exit 1
+fi
+
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 HOST=$(hostname)
 OUT="linux_audit_${HOST}_${TIMESTAMP}.txt"
@@ -41,57 +48,15 @@ section() {
 }
 
 run() {
-    echo -e "\n\$ $1" >> "$OUT"
+    printf "\n$ %s\n" "$1" >> "$OUT"
     local result
-    result=$(eval "$1" 2>&1)
-    echo "$result" >> "$OUT"
+    result=$(eval "$1" 2>&1) || true
+    printf "%s\n" "$result" >> "$OUT"
     SECTION_DATA["$CURRENT_SECTION"]+="${result}"$'\n'
 }
 
-generate_html() {
-    echo "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Linux IT Audit Report - ${HOST}</title>" > "$HTML"
-    echo "<style>body{font-family:monospace;margin:20px;background:#f5f5f5}h1{color:#2c3e50}" >> "$HTML"
-    echo ".section{margin:15px 0;padding:15px;background:#fff;border-left:4px solid #3498db;box-shadow:0 1px 3px rgba(0,0,0,0.1)}" >> "$HTML"
-    echo "pre{background:#f0f0f0;padding:10px;overflow-x:auto;border:1px solid #ddd;margin:5px 0}" >> "$HTML"
-    echo "</style></head><body>" >> "$HTML"
-    echo "<h1>Linux IT Audit Report</h1><p><strong>Generated:</strong> $(date)</p><p><strong>Host:</strong> ${HOST}</p><hr>" >> "$HTML"
-    
-    while IFS= read -r line; do
-        esc="${line//</&lt;}"
-        esc="${esc//>/&gt;}"
-        if [[ "$line" =~ ^==[[:space:]] ]]; then
-            echo "<div class=\"section\"><h2>${esc}</h2><pre>" >> "$HTML"
-        else
-            echo "$esc" >> "$HTML"
-        fi
-    done < "$OUT"
-    echo "</pre></div></body></html>" >> "$HTML"
-}
-
-generate_json() {
-    {
-        echo "{"
-        echo "  \"report\": \"Linux IT Audit Report\","
-        echo "  \"generated\": \"$(date)\","
-        echo "  \"host\": \"${HOST}\","
-        echo "  \"sections\": {"
-        
-        local first=true
-        for sec in "${SECTIONS[@]}"; do
-            if [ "$first" = true ]; then
-                first=false
-            else
-                echo ","
-            fi
-            local data="${SECTION_DATA[$sec]:-}"
-            data=$(echo "$data" | sed 's/\\/\\\\/g; s/"/\\"/g; s/\t/\\t/g' | tr '\n' '|' | sed 's/|$//')
-            printf "    \"%s\": \"%s\"" "$sec" "$data"
-        done
-        
-        echo ""
-        echo "  }"
-        echo "}"
-    } > "$JSON"
+generate_reports() {
+    python3 "$REPORT_HELPER" "$OUT" "$HTML" "$JSON" "Linux"
 }
 
 echo "Linux IT Audit Report" > "$OUT"
@@ -198,8 +163,7 @@ run "sysctl kernel.randomize_va_space net.ipv4.conf.all.rp_filter net.ipv4.ip_fo
 echo -e "\n\nDone. Full report saved to: $OUT" | tee -a "$OUT"
 echo "Recommended follow-ups: run 'lynis audit system' and 'rkhunter --check' for deeper analysis."
 
-generate_html
-generate_json
+generate_reports
 
 echo ""
 echo "========================================"
