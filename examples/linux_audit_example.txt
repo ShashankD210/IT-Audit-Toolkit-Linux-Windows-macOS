@@ -1,0 +1,8 @@
+Linux IT Audit Report
+Generated: 2000-01-01T00:00:00Z
+Host: linux-demo.example.invalid
+== System Identification
+Synthetic distribution: Example Linux 1.0
+Kernel: 0.0.0-synthetic
+== Firewall Status
+Synthetic firewall: enabled
