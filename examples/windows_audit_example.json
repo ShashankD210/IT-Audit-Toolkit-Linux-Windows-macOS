@@ -1,0 +1,15 @@
+{
+  "report": "Windows IT Audit Report",
+  "generated": "2000-01-01T00:00:00Z",
+  "host": "windows-demo.example.invalid",
+  "sections": [
+    {
+      "name": "System Identification",
+      "data": "Synthetic OS: Example Windows 1.0"
+    },
+    {
+      "name": "Firewall Status",
+      "data": "Synthetic firewall: enabled"
+    }
+  ]
+}
