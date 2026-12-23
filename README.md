@@ -119,3 +119,16 @@ action.
 - The shared report generator uses only Python's standard library; no third-party Python packages are required.
 - Pull requests run static validation (Bash parsing, report-format regression tests, and PowerShell parser checks). CI intentionally does not execute full audits against hosted runners, because audit output can contain sensitive machine information.
 - Run the collectors only on systems you own or are authorized to assess. Reports should be treated as sensitive operational data.
+
+
+## Installation and execution guide
+
+See [docs/INSTALLATION.md](docs/INSTALLATION.md) for prerequisites, safe execution examples, output locations, permissions, troubleshooting, and release installation.
+
+## Sample reports
+
+The `examples/` directory contains deliberately synthetic reports for Linux, macOS, and Windows. They use reserved example hostnames and fabricated values; they are format demonstrations, not evidence from real systems.
+
+## Releases
+
+Version tags matching `v*` trigger a GitHub Release containing a ZIP archive of the scripts, documentation, examples, license, and a SHA-256 checksum file. Releases are source bundles; no installer or privileged service is installed.
