@@ -9,6 +9,10 @@
     .\windows_audit.ps1
 #>
 
+param(
+    [switch]$SelfTest
+)
+
 $ErrorActionPreference = "Continue"
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $hostname = $env:COMPUTERNAME
@@ -95,6 +99,35 @@ function Convert-ToJson() {
         sections = @($sectionEntries)
     }
     $json | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $jsonFile -Encoding utf8
+}
+
+
+if ($SelfTest) {
+    $hostname = 'synthetic-host.example.invalid'
+    $timestamp = '20000101_000000'
+    $txtFile = "windows_audit_${hostname}_${timestamp}.txt"
+    $htmlFile = "windows_audit_${hostname}_${timestamp}.html"
+    $jsonFile = "windows_audit_${hostname}_${timestamp}.json"
+    Set-Content -LiteralPath $txtFile -Value @(
+        'Windows IT Audit Report',
+        'Generated: 2000-01-01T00:00:00Z',
+        "Host: $hostname",
+        '== System Identification',
+        'Synthetic OS: Windows Example Edition <synthetic>',
+        '== Firewall Status',
+        'Synthetic firewall: enabled'
+    )
+    $script:sections = @('System Identification', 'Firewall Status')
+    $script:sectionData = [ordered]@{
+        'System Identification' = [System.Collections.Generic.List[string]]::new()
+        'Firewall Status' = [System.Collections.Generic.List[string]]::new()
+    }
+    $script:sectionData['System Identification'].Add('Synthetic OS: Windows Example Edition <synthetic>')
+    $script:sectionData['Firewall Status'].Add('Synthetic firewall: enabled')
+    Convert-ToHtml
+    Convert-ToJson
+    Write-Host "Synthetic test reports generated: $txtFile, $htmlFile, $jsonFile"
+    return
 }
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
