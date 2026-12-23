@@ -1,0 +1,110 @@
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+HELPER = ROOT / "scripts" / "common" / "report.py"
+EXAMPLES = ROOT / "examples"
+
+
+class SyntheticPlatformReportTests(unittest.TestCase):
+    def _generate_and_check(self, platform, fixture_name, expected_host, expected_section):
+        with tempfile.TemporaryDirectory() as directory:
+            source = EXAMPLES / fixture_name
+            html_path = pathlib.Path(directory) / "report.html"
+            json_path = pathlib.Path(directory) / "report.json"
+            subprocess.run(
+                [sys.executable, str(HELPER), str(source), str(html_path), str(json_path), platform],
+                check=True,
+            )
+            payload = json.loads(json_path.read_text(encoding="utf-8"))
+            self.assertEqual(payload["report"], platform + " IT Audit Report")
+            self.assertEqual(payload["host"], expected_host)
+            self.assertIn(expected_section, payload["sections"])
+            self.assertTrue(html_path.read_text(encoding="utf-8").startswith("<!doctype html>"))
+
+    def test_linux_synthetic_report_pipeline(self):
+        self._generate_and_check(
+            "Linux", "linux_audit_example.txt", "linux-demo.example.invalid", "System Identification"
+        )
+
+    def test_macos_synthetic_report_pipeline(self):
+        self._generate_and_check(
+            "macOS", "macos_audit_example.txt", "mac-demo.example.invalid", "FileVault (Disk Encryption) Status"
+        )
+
+
+    def _run_shell_collector_with_synthetic_commands(self, platform, script_relative, host):
+        script = ROOT / script_relative
+        commands = (
+            "date hostname id cat uname uptime lscpu free df awk grep ls systemctl find "
+            "last lastb sysctl ss ip ifconfig netstat apt dnf yum ufw firewall-cmd iptables "
+            "sw_vers system_profiler softwareupdate dscl fdesetup spctl csrutil lsof "
+            "osascript launchctl crontab log tmutil"
+        ).split()
+        with tempfile.TemporaryDirectory() as directory:
+            bin_dir = pathlib.Path(directory) / "bin"
+            bin_dir.mkdir()
+            for command in commands:
+                path = bin_dir / command
+                if command == "date":
+                    body = "#!/bin/sh\nprintf '%s\\n' '20000101_000000'\n"
+                elif command == "hostname":
+                    body = "#!/bin/sh\nprintf '%s\\n' '" + host + "'\n"
+                elif command == "id":
+                    body = "#!/bin/sh\nprintf '%s\\n' '1000'\n"
+                else:
+                    body = "#!/bin/sh\nprintf '%s\\n' 'SYNTHETIC " + command + " output'\n"
+                path.write_text(body, encoding="utf-8")
+                path.chmod(0o755)
+            env = os.environ.copy()
+            env["PATH"] = str(bin_dir) + os.pathsep + env["PATH"]
+            subprocess.run(
+                [shutil.which("bash"), str(script)],
+                cwd=directory,
+                env=env,
+                check=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            json_files = list(pathlib.Path(directory).glob("*.json"))
+            html_files = list(pathlib.Path(directory).glob("*.html"))
+            txt_files = list(pathlib.Path(directory).glob("*.txt"))
+            self.assertEqual(len(json_files), 1)
+            self.assertEqual(len(html_files), 1)
+            self.assertEqual(len(txt_files), 1)
+            payload = json.loads(json_files[0].read_text(encoding="utf-8"))
+            self.assertEqual(payload["host"], host)
+            self.assertTrue(payload["sections"])
+            self.assertIn("SYNTHETIC", html_files[0].read_text(encoding="utf-8"))
+            self.assertIn("SYNTHETIC", txt_files[0].read_text(encoding="utf-8"))
+
+    def test_linux_collector_end_to_end_with_synthetic_commands(self):
+        self._run_shell_collector_with_synthetic_commands(
+            "Linux", "scripts/linux/linux_audit.sh", "linux-ci.example.invalid"
+        )
+
+    def test_macos_collector_end_to_end_with_synthetic_commands(self):
+        self._run_shell_collector_with_synthetic_commands(
+            "macOS", "scripts/macos/macos_audit.sh", "macos-ci.example.invalid"
+        )
+
+    def test_windows_sample_preserves_legacy_sections_array(self):
+        payload = json.loads((EXAMPLES / "windows_audit_example.json").read_text(encoding="utf-8"))
+        self.assertEqual(payload["host"], "windows-demo.example.invalid")
+        self.assertIsInstance(payload["sections"], list)
+        self.assertTrue(payload["sections"])
+        for section in payload["sections"]:
+            self.assertEqual(set(section), {"name", "data"})
+            self.assertIsInstance(section["name"], str)
+            self.assertIsInstance(section["data"], str)
+
+
+if __name__ == "__main__":
+    unittest.main()
