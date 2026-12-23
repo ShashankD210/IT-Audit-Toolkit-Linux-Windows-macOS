@@ -14,11 +14,11 @@ class ReportGenerationTests(unittest.TestCase):
             source = pathlib.Path(directory) / 'input.txt'
             html_file = pathlib.Path(directory) / 'report.html'
             json_file = pathlib.Path(directory) / 'report.json'
-            source.write_text('Linux IT Audit Report\\nHost: test<&host>\\n== Sample <section>\\nquote: \\"hello\\"\\nbackslash: \\\\ path\\nline two\\n', encoding='utf-8')
+            source.write_text('Linux IT Audit Report\nHost: test<&host>\n== Sample <section>\nquote: \"hello\"\nbackslash: \\ path\nline two\n', encoding='utf-8')
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_file), str(json_file), 'Linux'], check=True)
             data = json.loads(json_file.read_text(encoding='utf-8'))
             self.assertEqual(data['host'], 'test<&host>')
-            self.assertIn('quote: \\"hello\\"', data['sections']['Sample <section>'])
+            self.assertIn('quote: \"hello\"', data['sections']['Sample <section>'])
             page = html_file.read_text(encoding='utf-8')
             self.assertIn('&lt;section&gt;', page)
             self.assertIn('&lt;&amp;host&gt;', page)
