@@ -82,15 +82,17 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75re
 }
 
 function Convert-ToJson() {
-    $sectionObject = [ordered]@{}
-    foreach ($name in $script:sections) {
-        $sectionObject[$name] = ($script:sectionData[$name] -join "`n")
+    $sectionEntries = foreach ($name in $script:sections) {
+        [ordered]@{
+            name = $name
+            data = ($script:sectionData[$name] -join "`n")
+        }
     }
     $json = [ordered]@{
         report = "Windows IT Audit Report"
         generated = [DateTime]::UtcNow.ToString("o")
         host = $hostname
-        sections = $sectionObject
+        sections = @($sectionEntries)
     }
     $json | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $jsonFile -Encoding utf8
 }
