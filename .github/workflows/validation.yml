@@ -51,11 +51,11 @@ jobs:
           New-Item -ItemType Directory -Path $out -Force | Out-Null
           Push-Location $out
           try { & (Join-Path $env:GITHUB_WORKSPACE 'scripts/windows/windows_audit.ps1') -SelfTest } finally { Pop-Location }
-          $json = Get-Content (Join-Path $out 'windows_audit_synthetic-host_20000101_000000.json') -Raw | ConvertFrom-Json
+          $json = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.json') -Raw | ConvertFrom-Json
           if ($json.host -ne 'synthetic-host.example.invalid') { throw 'Unexpected synthetic host value.' }
           if ($json.sections -isnot [array]) { throw 'Legacy sections array shape was not preserved.' }
           if ($json.sections.Count -ne 2) { throw 'Expected two synthetic report sections.' }
           if ($json.sections[0].name -ne 'System Identification' -or $json.sections[0].data -notmatch 'Synthetic OS') { throw 'Legacy {name,data} entry shape or data was not preserved.' }
-          $html = Get-Content (Join-Path $out 'windows_audit_synthetic-host_20000101_000000.html') -Raw
+          $html = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.html') -Raw
           if ($html -notmatch '&lt;synthetic&gt;') { throw 'HTML output did not escape synthetic content.' }
           Write-Host 'Windows synthetic report and JSON compatibility checks passed.'
