@@ -110,3 +110,12 @@ The included collectors are point-in-time inventory tools, not a certification o
 compliance or a substitute for a qualified security assessment. Review each finding in
 the context of the host's role and approved security baseline before taking remediation
 action.
+
+
+## Requirements and validation
+
+- Linux and macOS collectors require Bash 4+ and Python 3 to generate the TXT, HTML, and JSON reports. On macOS, install a current Bash if the system Bash is too old.
+- Windows collector runs in Windows PowerShell 5.1 or PowerShell 7; run elevated for the fullest inventory.
+- The shared report generator uses only Python's standard library; no third-party Python packages are required.
+- Pull requests run static validation (Bash parsing, report-format regression tests, and PowerShell parser checks). CI intentionally does not execute full audits against hosted runners, because audit output can contain sensitive machine information.
+- Run the collectors only on systems you own or are authorized to assess. Reports should be treated as sensitive operational data.

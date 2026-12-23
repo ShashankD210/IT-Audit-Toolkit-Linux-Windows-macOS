@@ -9,7 +9,7 @@
     .\windows_audit.ps1
 #>
 
-$ErrorActionPreference = "SilentlyContinue"
+$ErrorActionPreference = "Continue"
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $hostname = $env:COMPUTERNAME
 $txtFile = "windows_audit_${hostname}_${timestamp}.txt"
@@ -30,66 +30,69 @@ Write-Host " Time: $(Get-Date)"
 Write-Host "========================================"
 
 $sections = @()
+$sectionData = [ordered]@{}
+$currentSection = $null
 
 function Write-Section($title) {
     $null = Add-Content $txtFile "`n========================================"
     $null = Add-Content $txtFile "== $title"
     $null = Add-Content $txtFile "========================================"
     $script:sections += $title
+    $script:sectionData[$title] = [System.Collections.Generic.List[string]]::new()
+    $script:currentSection = $title
     Write-Host "[*] Running: $title"
 }
 
 function Write-Run($label, [ScriptBlock]$block) {
     $null = Add-Content $txtFile "`n-- $label --"
     try {
-        $result = & $block | Out-String
-        $null = Add-Content $txtFile $result
+        $result = (& $block 2>&1 | Out-String).TrimEnd()
+        if ([string]::IsNullOrWhiteSpace($result)) { $result = "(No output)" }
     } catch {
-        $null = Add-Content $txtFile "Error: $_"
+        $result = "Error: $($_.Exception.Message)"
+    }
+    $null = Add-Content $txtFile $result
+    if ($null -ne $script:currentSection) {
+        $script:sectionData[$script:currentSection].Add("-- $label --`n$result")
     }
 }
 
 function Convert-ToHtml() {
+    $encode = { param($value) [System.Net.WebUtility]::HtmlEncode([string]$value) }
     $template = @"
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>Windows IT Audit Report - $($hostname)</title>
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows IT Audit Report - $(& $encode $hostname)</title>
 <style>
-body{font-family:monospace;margin:20px;background:#f5f5f5}h1{color:#2c3e50}
-.section{margin:15px 0;padding:15px;background:#fff;border-left:4px solid #3498db;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
-pre{background:#f0f0f0;padding:10px;overflow-x:auto;border:1px solid #ddd;margin:5px 0}
-</style>
-</head>
-<body>
-<div style="background:#3498db;color:white;padding:15px;margin:-20px -20px 20px">
-<h1>Windows IT Audit Report</h1>
-<p>Generated: $([System.DateTime]::Now)</p>
-<p>Host: $($hostname)</p>
-</div>
+body{font:14px/1.5 system-ui,sans-serif;margin:2rem;background:#f5f6f8;color:#20242a}
+.section{background:white;padding:1rem;margin:1rem 0;border-left:4px solid #3978b8}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75rem}
+</style></head><body><main><h1>Windows IT Audit Report</h1>
+<p>Generated: $(& $encode (Get-Date -Format o))</p><p>Host: $(& $encode $hostname)</p>
 "@
-    
-    $content = Get-Content $txtFile | ForEach-Object { 
-        $escaped = ($_ -replace "<","&lt;" -replace ">","&gt;")
-        if ($_ -match "^\=\= ") { 
-            "</pre></div><div class='section'><h2>$($escaped -replace '===','' -replace '^=','')</h2><pre>"
-        } else {
-            $escaped
-        }
+    $content = Get-Content -LiteralPath $txtFile | ForEach-Object {
+        $escaped = & $encode $_
+        if ($_ -match "^== ") {
+            "</section><section class='section'><h2>$escaped</h2><pre>"
+        } else { $escaped }
     }
-    
-    ($template + ($content -join "`n") + "</pre></div></body></html>") | Set-Content $htmlFile
+    ($template + ($content -join "`n") + "</pre></section></main></body></html>") |
+        Set-Content -LiteralPath $htmlFile -Encoding utf8
 }
 
 function Convert-ToJson() {
-    $json = @{
-        report = "Windows IT Audit Report"
-        generated = [System.DateTime]::Now.ToString()
-        host = $hostname
-        sections = $sections | ForEach-Object { @{ name = $_; data = "" } }
+    $sectionObject = [ordered]@{}
+    foreach ($name in $script:sections) {
+        $sectionObject[$name] = ($script:sectionData[$name] -join "`n")
     }
-    $json | ConvertTo-Json -Depth 3 | Set-Content $jsonFile
+    $json = [ordered]@{
+        report = "Windows IT Audit Report"
+        generated = [DateTime]::UtcNow.ToString("o")
+        host = $hostname
+        sections = $sectionObject
+    }
+    $json | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $jsonFile -Encoding utf8
 }
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
