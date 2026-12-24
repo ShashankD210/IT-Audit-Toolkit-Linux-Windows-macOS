@@ -13,7 +13,7 @@ param(
     [switch]$SelfTest
 )
 
-$ErrorActionPreference = "Continue"
+$ErrorActionPreference = "Stop"
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $hostname = $env:COMPUTERNAME
 $txtFile = "windows_audit_${hostname}_${timestamp}.txt"
@@ -58,6 +58,20 @@ function Write-Run($label, [ScriptBlock]$block) {
     $null = Add-Content $txtFile $result
     if ($null -ne $script:currentSection) {
         $script:sectionData[$script:currentSection].Add("-- $label --`n$result")
+    }
+}
+
+function Protect-ReportFiles() {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    foreach ($path in @($txtFile, $htmlFile, $jsonFile)) {
+        if (Test-Path -LiteralPath $path) {
+            try {
+                & icacls.exe $path /inheritance:r /grant:r "${identity}:(F)" | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "icacls returned exit code $LASTEXITCODE" }
+            } catch {
+                Write-Warning "Could not restrict permissions on $path : $($_.Exception.Message)"
+            }
+        }
     }
 }
 
@@ -126,6 +140,7 @@ if ($SelfTest) {
     $script:sectionData['Firewall Status'].Add('Synthetic firewall: enabled')
     Convert-ToHtml
     Convert-ToJson
+    Protect-ReportFiles
     Write-Host "Synthetic test reports generated: $txtFile, $htmlFile, $jsonFile"
     return
 }
@@ -199,6 +214,7 @@ Write-Run "RDP / UAC / SMBv1 signals" {
 Add-Content $txtFile "`n`nDone. Full report saved to: $txtFile"
 Convert-ToHtml
 Convert-ToJson
+Protect-ReportFiles
 
 Write-Host ""
 Write-Host "========================================"
