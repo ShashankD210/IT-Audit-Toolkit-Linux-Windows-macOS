@@ -56,7 +56,7 @@ Use an elevated PowerShell window when possible. The execution-policy setting ap
 
 ## Output files
 
-Each collector writes TXT, HTML, and JSON reports to its current working directory. Filenames include the platform, hostname, and timestamp. On Linux and macOS, the collectors set a restrictive `umask 077` before creating reports, so new files are owner-readable and owner-writable only (mode `0600` on typical POSIX filesystems). The JSON output includes a versioned `analysis` object with a CIS-aligned starter score, assessed checks, and Critical/High/Medium/Low findings. The Windows `sections` field remains an array of objects with `name` and `data` properties for backward compatibility.
+Each collector writes TXT, HTML, and JSON reports to its current working directory. Filenames include the platform, hostname, and timestamp. On Linux and macOS, the collectors set a restrictive `umask 077` before creating reports, so new files are owner-readable and owner-writable only (mode `0600` on typical POSIX filesystems). The JSON output includes a versioned analysis object with a heuristic CIS-aligned starter score, assessment coverage, per-control pass/fail/not-assessed states, severity totals, and Critical/High/Medium/Low findings. The Windows `sections` field remains an array of objects with `name` and `data` properties for backward compatibility.
 
 Treat every generated report as sensitive operational data. Reports can contain hostnames, usernames, IP addresses, installed software, services, scheduled tasks, and authentication-event metadata. Store them with restricted access, redact before sharing, and do not commit reports from real machines to the public repository. Synthetic examples are provided in `examples/`.
 
@@ -68,7 +68,7 @@ After securely collecting endpoint JSON reports on an authorized management host
 python3 scripts/common/aggregate_reports.py --output fleet-summary.json path/to/host-a.json path/to/host-b.json
 ```
 
-The aggregator reports endpoint counts, average available score, severity totals, and per-host findings. The output is created with owner-only permissions on POSIX systems. Store it as sensitive operational data.
+The aggregator reports endpoint counts, average available score, aggregate check coverage, severity totals, duplicate hostnames, and per-host findings. It accepts legacy Windows JSON without an analysis object as unscored inventory and omits absolute input paths from the summary. The output is created with owner-only permissions on POSIX systems. Store it as sensitive operational data.
 
 ## Scoring limitations
 
