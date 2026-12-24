@@ -56,11 +56,11 @@ Use an elevated PowerShell window when possible. The execution-policy setting ap
 
 ## Output files
 
-Each collector writes TXT, HTML, and JSON reports to its current working directory. Filenames include the platform, hostname, and timestamp. On Linux and macOS, the collectors set a restrictive `umask 077` before creating reports, so new files are owner-readable and owner-writable only (mode `0600` on typical POSIX filesystems). The JSON output is intended for automation; the Windows `sections` field remains an array of objects with `name` and `data` properties for backward compatibility.
+Each collector writes TXT, HTML, and JSON reports to its current working directory. Filenames include the platform, hostname, and timestamp. On Linux and macOS, the collectors set a restrictive `umask 077` before creating reports, so new files are owner-readable and owner-writable only (mode `0600` on typical POSIX filesystems). The JSON output includes a versioned `analysis` object with a CIS-aligned starter score, assessed checks, and Critical/High/Medium/Low findings. The Windows `sections` field remains an array of objects with `name` and `data` properties for backward compatibility.
 
 Treat every generated report as sensitive operational data. Reports can contain hostnames, usernames, IP addresses, installed software, services, scheduled tasks, and authentication-event metadata. Store them with restricted access, redact before sharing, and do not commit reports from real machines to the public repository. Synthetic examples are provided in `examples/`.
 
-## Troubleshooting
+## Fleet aggregation\n\nAfter securely collecting endpoint JSON reports on an authorized management host, combine them into a fleet summary:\n\n```sh\npython3 scripts/common/aggregate_reports.py --output fleet-summary.json path/to/host-a.json path/to/host-b.json\n```\n\nThe aggregator reports endpoint counts, average available score, severity totals, and per-host findings. The output is created with owner-only permissions on POSIX systems. Store it as sensitive operational data.\n\n## Scoring limitations\n\nThe included checks are a small, transparent CIS-aligned starter baseline, not a complete CIS Benchmark implementation or certification. Scores cover only checks for which the collector captured evidence; unassessed checks are excluded rather than treated as passes. Validate each rule against the exact CIS benchmark version, OS release, and organizational policy before using scores for compliance decisions. See [Security scoring and coverage](SECURITY_SCORING.md).\n\n## Troubleshooting
 
 - **Python 3 not found (Linux/macOS):** install Python 3 using your OS package manager and confirm `python3 --version`.
 - **Bash version too old (macOS):** install a current Bash and invoke the script with its full path.
@@ -70,4 +70,4 @@ Treat every generated report as sensitive operational data. Reports can contain 
 
 ## Validation and development
 
-Pull requests run Bash syntax checks, ShellCheck error-level checks, Python report regression tests, PowerShell parsing, PSScriptAnalyzer error-level checks, and a Windows synthetic-output compatibility test. CI does not perform a full audit of the hosted runner. For platform-specific smoke testing, use disposable test machines populated only with non-sensitive test data.
+Pull requests run Linux and macOS synthetic collector/report tests, Bash syntax checks, ShellCheck, Windows PowerShell parsing and PSScriptAnalyzer checks, Windows synthetic report tests, plus an SPDX SBOM generation and Trivy source/dependency scan. CI does not perform a full audit of the hosted runners. For platform-specific smoke testing, use disposable test machines populated only with non-sensitive test data.
