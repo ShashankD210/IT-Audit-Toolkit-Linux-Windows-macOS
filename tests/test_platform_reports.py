@@ -127,7 +127,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             )
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
             payload = json.loads(json_path.read_text(encoding="utf-8"))
-            self.assertEqual(payload["schema_version"], "2.0")
+            self.assertEqual(payload["schema_version"], "2.1")
             self.assertEqual(payload["analysis"]["score"], 0)
             ssh_x11 = next(item for item in payload["analysis"]["checks"] if item["id"] == "SSH-04")
             self.assertEqual(ssh_x11["status"], "not_assessed")
