@@ -65,6 +65,23 @@ function Get-PostureAnalysis() {
     $findings = @()
     $checks = @()
     $passed = 0
+    $ssh = ($script:sectionData["SSH Configuration"] -join "`n")
+    $sshRules = @(
+        @{ id = 'WIN-SSH-01'; pattern = '(?im)^\s*PermitRootLogin\s+'; bad = '(?im)^\s*PermitRootLogin\s+yes\b'; title = 'Disable SSH root login'; severity = 'High'; recommendation = 'Set PermitRootLogin no in the OpenSSH server configuration.' },
+        @{ id = 'WIN-SSH-02'; pattern = '(?im)^\s*PasswordAuthentication\s+'; bad = '(?im)^\s*PasswordAuthentication\s+yes\b'; title = 'Disable SSH password authentication'; severity = 'Medium'; recommendation = 'Prefer key-based authentication and set PasswordAuthentication no where operationally appropriate.' },
+        @{ id = 'WIN-SSH-03'; pattern = '(?im)^\s*PermitEmptyPasswords\s+'; bad = '(?im)^\s*PermitEmptyPasswords\s+yes\b'; title = 'Disallow empty SSH passwords'; severity = 'Critical'; recommendation = 'Set PermitEmptyPasswords no.' },
+        @{ id = 'WIN-SSH-04'; pattern = '(?im)^\s*X11Forwarding\s+'; bad = '(?im)^\s*X11Forwarding\s+yes\b'; title = 'Disable SSH X11 forwarding'; severity = 'Low'; recommendation = 'Set X11Forwarding no unless an approved use case requires it.' }
+    )
+    foreach ($rule in $sshRules) {
+        if ($ssh -match $rule.pattern) {
+            if ($ssh -match $rule.bad) {
+                $findings += [ordered]@{ id = $rule.id; title = $rule.title; area = 'SSH'; severity = $rule.severity; status = 'fail'; evidence = $ssh; recommendation = $rule.recommendation; reference = 'CIS-aligned SSH baseline; verify the applicable benchmark release.' }
+                $checks += [ordered]@{ id = $rule.id; status = 'fail' }
+            } else {
+                $passed++; $checks += [ordered]@{ id = $rule.id; status = 'pass' }
+            }
+        }
+    }
     $firewall = ($script:sectionData["Firewall Status"] -join "`n")
     if (-not [string]::IsNullOrWhiteSpace($firewall)) {
         $enabledProfiles = ([regex]::Matches($firewall, 'Enabled\s*:\s*True')).Count
@@ -77,7 +94,7 @@ function Get-PostureAnalysis() {
     }
     $bitlocker = ($script:sectionData["Disk Encryption (BitLocker)"] -join "`n")
     if (-not [string]::IsNullOrWhiteSpace($bitlocker)) {
-        if ($bitlocker -notmatch 'ProtectionStatus\s*:\s*On') {
+        if ($bitlocker -notmatch 'ProtectionStatus\s*:\s*On' -or $bitlocker -match 'ProtectionStatus\s*:\s*Off') {
             $findings += [ordered]@{ id = 'WIN-ENC-01'; title = 'Enable BitLocker protection'; area = 'Encryption'; severity = 'High'; status = 'fail'; evidence = $bitlocker; recommendation = 'Enable BitLocker on eligible fixed volumes and escrow recovery keys using the approved process.'; reference = 'CIS Windows benchmark family; verify the applicable release.' }
             $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'fail' }
         } else {
@@ -150,7 +167,7 @@ function Convert-ToJson() {
         report = "Windows IT Audit Report"
         generated = [DateTime]::UtcNow.ToString("o")
         host = $hostname
-        analysis = Get-PostureAnalysis
+        analysis = (Get-PostureAnalysis)
         sections = @($sectionEntries)
     }
     $json | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $jsonFile -Encoding utf8
@@ -209,6 +226,17 @@ Write-Run "Local Administrators Group Members" { Get-LocalGroupMember -Group "Ad
 
 Write-Section "Password / Account Policy"
 Write-Run "net accounts" { net accounts }
+
+Write-Section "SSH Configuration"
+Write-Run "OpenSSH Server Settings" {
+    $configPath = Join-Path $env:ProgramData 'ssh\sshd_config'
+    if (Test-Path -LiteralPath $configPath) {
+        Select-String -Path $configPath -Pattern '^\s*(PermitRootLogin|PasswordAuthentication|PermitEmptyPasswords|X11Forwarding)\s+' |
+            ForEach-Object { $_.Line }
+    } else {
+        'OpenSSH server configuration not found; SSH server may not be installed.'
+    }
+}
 
 Write-Section "Firewall Status"
 Write-Run "Firewall Profiles" { Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction }

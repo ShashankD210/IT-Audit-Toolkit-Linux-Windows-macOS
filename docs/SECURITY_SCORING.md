@@ -17,7 +17,7 @@ Checks with missing or ambiguous evidence are marked `not_assessed` and excluded
 - Linux/macOS SSH evaluation prefers `sshd -T` effective settings when available and falls back to visible configuration directives.
 - Linux disk encryption evidence uses block-device filesystem/type output. Validate all relevant physical and logical volumes independently.
 - Firewall and encryption checks can be incomplete on hosts where commands are unavailable or privileges are restricted.
-- Windows currently scores Firewall profile enablement and BitLocker protection. Additional Windows controls, OpenSSH server settings, and richer policy interpretation remain future work.
+- Windows scores explicit OpenSSH server directives when present, Windows Firewall profile enablement, and BitLocker protection. Additional Windows controls and richer policy interpretation remain future work.
 - Severity is a triage aid, not a substitute for business impact, exploitability, asset criticality, or compensating controls.
 
 ## Benchmark alignment

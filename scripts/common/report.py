@@ -34,7 +34,7 @@ def analyze(platform, sections):
     ssh_raw = _section_text(sections, "SSH Configuration", "SSH Server Configuration")
     ssh = "\n".join(line for line in ssh_raw.splitlines() if re.match(r"\s*(permitrootlogin|passwordauthentication|permitemptypasswords)\s+", line))
     check("SSH-01", "Disable SSH root login", "SSH", ssh,
-          lambda x: bool(re.search(r"permitrootlogin\s+(yes|without-password)", x)),
+          lambda x: bool(re.search(r"permitrootlogin\s+yes", x)),
           "High", "Set PermitRootLogin no in the effective sshd configuration, then validate and reload sshd.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
     check("SSH-02", "Disable SSH password authentication", "SSH", ssh,
@@ -44,6 +44,11 @@ def analyze(platform, sections):
     check("SSH-03", "Disallow empty SSH passwords", "SSH", ssh,
           lambda x: bool(re.search(r"permitemptypasswords\s+yes", x)),
           "Critical", "Set PermitEmptyPasswords no and review account authentication policy.",
+          "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
+
+    check("SSH-04", "Disable SSH X11 forwarding", "SSH", ssh,
+          lambda x: bool(re.search(r"x11forwarding\s+yes", x)),
+          "Low", "Set X11Forwarding no unless an approved use case requires it.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
 
     if platform.lower() == "linux":
@@ -130,7 +135,11 @@ def render_html(payload, output_path):
     for item in analysis["findings"]:
         parts.append("<section class=\"card " + item["severity"] + "\"><h3>" + html.escape(item["severity"] + " · " + item["title"]) + "</h3><p>" + html.escape(item["recommendation"]) + "</p><p><small>" + html.escape(item["id"] + " · " + item["reference"]) + "</small></p><pre>" + html.escape(item["evidence"]) + "</pre></section>")
     parts.append("<h2>Collected sections</h2>")
-    for name, data in payload["sections"].items() if isinstance(payload["sections"], dict) else [(item["name"], item["data"]) for item in payload["sections"]]:
+    if isinstance(payload["sections"], dict):
+        section_items = payload["sections"].items()
+    else:
+        section_items = ((item["name"], item["data"]) for item in payload["sections"])
+    for name, data in section_items:
         parts.append("<section class=\"section\"><h3>" + html.escape(name) + "</h3><pre>" + html.escape(str(data)) + "</pre></section>")
     parts.append("</main></body></html>")
     pathlib.Path(output_path).write_text("\n".join(parts) + "\n", encoding="utf-8")

@@ -77,7 +77,8 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 Each script:
 - Requires no installation — uses only tools built into the OS.
-- Generates 3 output formats: TXT (plain text), HTML (styled web report), and JSON (machine-readable).
+- Generates TXT (plain text), HTML (an actionable findings dashboard), and JSON (machine-readable).
+- Adds a limited CIS-aligned starter score and Critical/High/Medium/Low findings where evidence is available; this is heuristic triage, not a certification.
 - Is read-only / non-destructive — it only inspects and reports, never changes system state.
 
 ### What the scripts check
@@ -96,7 +97,7 @@ Each script:
 2. Combine endpoint JSON files with `python3 scripts/common/aggregate_reports.py --output fleet-summary.json host-a.json host-b.json` for fleet-level severity totals and average available score.
 3. Run **Lynis** (Linux/macOS) or **CIS-CAT Lite** (Windows) for a deeper compliance baseline.
 4. Run **OpenSCAP** against a CIS or STIG profile if you need a formal compliance report.
-4. For fleets, deploy **osquery** (optionally fed into **Wazuh**) for continuous, queryable visibility instead of one-off scans.
+5. For fleets, deploy **osquery** (optionally fed into **Wazuh**) for continuous, queryable visibility instead of one-off scans.
 6. Run **Nmap** from an external vantage point to confirm the network-facing attack surface matches what the host-level scan reported.
 
 ## Security scoring and coverage
