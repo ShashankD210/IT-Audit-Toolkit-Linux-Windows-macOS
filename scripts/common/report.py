@@ -32,7 +32,7 @@ def analyze(platform, sections):
             checks.append({"id": rule, "title": title, "status": "pass", "reference": reference})
 
     ssh_raw = _section_text(sections, "SSH Configuration", "SSH Server Configuration")
-    ssh = "\\n".join(line for line in ssh_raw.splitlines() if re.match(r"\\s*(permitrootlogin|passwordauthentication|permitemptypasswords)\\s+", line))
+    ssh = "\n".join(line for line in ssh_raw.splitlines() if re.match(r"\s*(permitrootlogin|passwordauthentication|permitemptypasswords)\s+", line))
     check("SSH-01", "Disable SSH root login", "SSH", ssh,
           lambda x: bool(re.search(r"permitrootlogin\s+(yes|without-password)", x)),
           "High", "Set PermitRootLogin no in the effective sshd configuration, then validate and reload sshd.",
