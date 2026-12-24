@@ -61,6 +61,42 @@ function Write-Run($label, [ScriptBlock]$block) {
     }
 }
 
+function Get-PostureAnalysis() {
+    $findings = @()
+    $checks = @()
+    $passed = 0
+    $firewall = ($script:sectionData["Firewall Status"] -join "`n")
+    if (-not [string]::IsNullOrWhiteSpace($firewall)) {
+        $enabledProfiles = ([regex]::Matches($firewall, 'Enabled\s*:\s*True')).Count
+        if ($enabledProfiles -lt 3) {
+            $findings += [ordered]@{ id = 'WIN-FW-01'; title = 'Enable all Windows Firewall profiles'; area = 'Firewall'; severity = 'High'; status = 'fail'; evidence = $firewall; recommendation = 'Enable Domain, Private, and Public firewall profiles and review inbound rules.'; reference = 'CIS Windows benchmark family; verify the applicable release.' }
+            $checks += [ordered]@{ id = 'WIN-FW-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-FW-01'; status = 'pass' }
+        }
+    }
+    $bitlocker = ($script:sectionData["Disk Encryption (BitLocker)"] -join "`n")
+    if (-not [string]::IsNullOrWhiteSpace($bitlocker)) {
+        if ($bitlocker -notmatch 'ProtectionStatus\s*:\s*On') {
+            $findings += [ordered]@{ id = 'WIN-ENC-01'; title = 'Enable BitLocker protection'; area = 'Encryption'; severity = 'High'; status = 'fail'; evidence = $bitlocker; recommendation = 'Enable BitLocker on eligible fixed volumes and escrow recovery keys using the approved process.'; reference = 'CIS Windows benchmark family; verify the applicable release.' }
+            $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'pass' }
+        }
+    }
+    $assessed = $checks.Count
+    $score = if ($assessed -gt 0) { [math]::Round(($passed / $assessed) * 100) } else { $null }
+    return [ordered]@{
+        framework = 'CIS-aligned starter baseline (heuristic; not a CIS certification)'
+        score = $score
+        assessed_checks = $assessed
+        passed_checks = $passed
+        failed_checks = $findings.Count
+        checks = @($checks)
+        findings = @($findings)
+    }
+}
+
 function Protect-ReportFiles() {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
     foreach ($path in @($txtFile, $htmlFile, $jsonFile)) {
@@ -89,6 +125,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75re
 </style></head><body><main><h1>Windows IT Audit Report</h1>
 <p>Generated: $(& $encode (Get-Date -Format o))</p><p>Host: $(& $encode $hostname)</p>
 "@
+    $analysis = Get-PostureAnalysis
+    $findingHtml = "<h2>Baseline score: $($analysis.score)%</h2>"
+    foreach ($finding in $analysis.findings) { $findingHtml += "<section class='section'><h3>$(& $encode $finding.severity) - $(& $encode $finding.title)</h3><p>$(& $encode $finding.recommendation)</p><pre>$(& $encode $finding.evidence)</pre></section>" }
+    $template += $findingHtml
     $content = Get-Content -LiteralPath $txtFile | ForEach-Object {
         $escaped = & $encode $_
         if ($_ -match "^== ") {
@@ -110,6 +150,7 @@ function Convert-ToJson() {
         report = "Windows IT Audit Report"
         generated = [DateTime]::UtcNow.ToString("o")
         host = $hostname
+        analysis = Get-PostureAnalysis
         sections = @($sectionEntries)
     }
     $json | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $jsonFile -Encoding utf8
