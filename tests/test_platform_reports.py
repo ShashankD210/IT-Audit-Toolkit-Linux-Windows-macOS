@@ -29,6 +29,15 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             self.assertIn(expected_section, payload["sections"])
             self.assertTrue(html_path.read_text(encoding="utf-8").startswith("<!doctype html>"))
 
+
+    def test_cis_crosswalk_release_scope_stays_consistent(self):
+        crosswalk = (ROOT / "docs" / "CIS_BENCHMARK_MAPPING.md").read_text(encoding="utf-8")
+        self.assertIn("| Windows 11 Enterprise | v5.1.0", crosswalk)
+        self.assertNotIn("v5.1.1", crosswalk)
+        self.assertIn("| WIN-DEF-01 | Microsoft Intune for Defender Anti-Virus v1.0.0", crosswalk)
+        self.assertNotIn("| WIN-DEF-01 | Microsoft Defender Antivirus v1.0.1", crosswalk)
+        self.assertIn("| Apple macOS 15.0 Sequoia | v3.0.0", crosswalk)
+
     def test_linux_synthetic_report_pipeline(self):
         self._generate_and_check(
             "Linux", "linux_audit_example.txt", "linux-demo.example.invalid", "System Identification"
