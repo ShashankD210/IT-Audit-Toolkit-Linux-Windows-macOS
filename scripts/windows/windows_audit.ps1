@@ -73,8 +73,9 @@ function Get-PostureAnalysis() {
         @{ id = 'WIN-SSH-04'; pattern = '(?im)^\s*X11Forwarding\s+'; bad = '(?im)^\s*X11Forwarding\s+yes\b'; title = 'Disable SSH X11 forwarding'; severity = 'Low'; recommendation = 'Set X11Forwarding no unless an approved use case requires it.' }
     )
     foreach ($rule in $sshRules) {
-        if ($ssh -match $rule.pattern) {
-            if ($ssh -match $rule.bad) {
+        $setting = [regex]::Match($ssh, ($rule.pattern + '\\S+'))
+        if ($setting.Success) {
+            if ([regex]::IsMatch($setting.Value, $rule.bad)) {
                 $findings += [ordered]@{ id = $rule.id; title = $rule.title; area = 'SSH'; severity = $rule.severity; status = 'fail'; evidence = $ssh; recommendation = $rule.recommendation; reference = 'CIS-aligned SSH baseline; verify the applicable benchmark release.' }
                 $checks += [ordered]@{ id = $rule.id; status = 'fail' }
             } else {
@@ -184,7 +185,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75re
 "@
     $analysis = Get-PostureAnalysis
     $scoreText = if ($null -eq $analysis.score) { 'Not enough evidence' } else { "$($analysis.score)%" }
-    $findingHtml = "<h2>Baseline score: $scoreText</h2>"
+    $findingHtml = "<h2>Baseline score: $scoreText</h2><p>Assessment coverage: $($analysis.coverage_percent)% · Assessed checks: $($analysis.assessed_checks) · Not assessed: $($analysis.not_assessed_checks)</p><p>Critical: $($analysis.severity_counts.Critical) · High: $($analysis.severity_counts.High) · Medium: $($analysis.severity_counts.Medium) · Low: $($analysis.severity_counts.Low)</p><h2>Control assessment</h2><ul>"
+    foreach ($check in $analysis.checks) { $findingHtml += "<li>$(& $encode $check.id) — $(& $encode $check.status)</li>" }
+    $findingHtml += "</ul>"
     foreach ($finding in $analysis.findings) { $findingHtml += "<section class='section'><h3>$(& $encode $finding.severity) - $(& $encode $finding.title)</h3><p>$(& $encode $finding.recommendation)</p><pre>$(& $encode $finding.evidence)</pre></section>" }
     $template += $findingHtml
     $content = Get-Content -LiteralPath $txtFile | ForEach-Object {
@@ -221,6 +224,8 @@ if ($SelfTest) {
     $txtFile = "windows_audit_${hostname}_${timestamp}.txt"
     $htmlFile = "windows_audit_${hostname}_${timestamp}.html"
     $jsonFile = "windows_audit_${hostname}_${timestamp}.json"
+    foreach ($path in @($txtFile, $htmlFile, $jsonFile)) { New-Item -ItemType File -Path $path -Force | Out-Null }
+    Protect-ReportFiles
     Set-Content -LiteralPath $txtFile -Value @(
         'Windows IT Audit Report',
         'Generated: 2000-01-01T00:00:00Z',
@@ -230,13 +235,15 @@ if ($SelfTest) {
         '== Firewall Status',
         'Synthetic firewall: enabled'
     )
-    $script:sections = @('System Identification', 'Firewall Status')
-    $script:sectionData = [ordered]@{
-        'System Identification' = [System.Collections.Generic.List[string]]::new()
-        'Firewall Status' = [System.Collections.Generic.List[string]]::new()
-    }
+    $script:sections = @('System Identification', 'SSH Configuration', 'Firewall Status', 'Disk Encryption (BitLocker)', 'Antivirus / Defender Status', 'Local Group Policy — Key Security Settings')
+    $script:sectionData = [ordered]@{}
+    foreach ($name in $script:sections) { $script:sectionData[$name] = [System.Collections.Generic.List[string]]::new() }
     $script:sectionData['System Identification'].Add('Synthetic OS: Windows Example Edition <synthetic>')
-    $script:sectionData['Firewall Status'].Add('Synthetic firewall: enabled')
+    $script:sectionData['SSH Configuration'].Add("PermitRootLogin no`nPasswordAuthentication no`nPermitEmptyPasswords no`nX11Forwarding no")
+    $script:sectionData['Firewall Status'].Add("Domain Enabled: True`nPrivate Enabled: True`nPublic Enabled: True")
+    $script:sectionData['Disk Encryption (BitLocker)'].Add('C: ProtectionStatus: On')
+    $script:sectionData['Antivirus / Defender Status'].Add('RealTimeProtectionEnabled: False')
+    $script:sectionData['Local Group Policy — Key Security Settings'].Add("UAC Enabled (1=yes): 0`nSMBv1 Feature State: Enabled")
     Convert-ToHtml
     Convert-ToJson
     Protect-ReportFiles
@@ -246,6 +253,8 @@ if ($SelfTest) {
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 
+foreach ($path in @($txtFile, $htmlFile, $jsonFile)) { New-Item -ItemType File -Path $path -Force | Out-Null }
+Protect-ReportFiles
 Set-Content $txtFile "Windows IT Audit Report"
 Add-Content $txtFile "Generated: $(Get-Date)"
 Add-Content $txtFile "Host: $($env:COMPUTERNAME)"
