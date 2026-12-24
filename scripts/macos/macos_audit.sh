@@ -37,16 +37,11 @@ echo " Host: ${HOST}"
 echo " Time: $(date)"
 echo "========================================"
 
-declare -a SECTIONS
-declare -A SECTION_DATA
-CURRENT_SECTION=""
 
 section() {
     echo -e "\n========================================" >> "$OUT"
     echo "== $1" >> "$OUT"
     echo "========================================" >> "$OUT"
-    SECTIONS+=("$1")
-    CURRENT_SECTION="$1"
     echo "[*] Running: $1"
 }
 
@@ -55,7 +50,6 @@ run() {
     local result
     result=$(eval "$1" 2>&1) || true
     printf "%s\n" "$result" >> "$OUT"
-    SECTION_DATA["$CURRENT_SECTION"]+="${result}"$'\n'
 }
 
 generate_reports() {
