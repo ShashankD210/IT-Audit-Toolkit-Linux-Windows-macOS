@@ -87,7 +87,7 @@ def analyze(platform, sections):
         firewall_raw = _section_text(sections, "Firewall Status")
         firewall = _linux_firewall_evidence(firewall_raw)
         check("FW-01", "Host firewall is enabled", "Firewall", firewall,
-              lambda x: bool(re.search(r"status:\s*inactive|policy accept", x)),
+              lambda x: bool(re.search(r"status:\s*inactive|policy:\s*accept", x)),
               "High", "Enable and configure the host firewall (for example, UFW, firewalld, nftables, or iptables) with an approved inbound policy.",
               "CIS-aligned network firewall baseline.")
         encryption_raw = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
