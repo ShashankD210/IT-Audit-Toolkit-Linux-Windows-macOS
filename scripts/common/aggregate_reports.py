@@ -85,15 +85,11 @@ def main():
     previous_umask = os.umask(0o077)
     try:
         fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        try:
-            if hasattr(os, "fchmod"):
-                os.fchmod(fd, 0o600)
-            with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump(result, stream, ensure_ascii=False, indent=2)
-                stream.write("\\n")
-        except Exception:
-            os.close(fd)
-            raise
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(result, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
     finally:
         os.umask(previous_umask)
     if os.name == "posix":
