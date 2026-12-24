@@ -73,13 +73,16 @@ function Get-PostureAnalysis() {
         @{ id = 'WIN-SSH-04'; pattern = '(?im)^\s*X11Forwarding\s+'; bad = '(?im)^\s*X11Forwarding\s+yes\b'; title = 'Disable SSH X11 forwarding'; severity = 'Low'; recommendation = 'Set X11Forwarding no unless an approved use case requires it.' }
     )
     foreach ($rule in $sshRules) {
-        if ($ssh -match $rule.pattern) {
-            if ($ssh -match $rule.bad) {
+        $setting = [regex]::Match($ssh, ($rule.pattern + '\S+'))
+        if ($setting.Success) {
+            if ([regex]::IsMatch($setting.Value, $rule.bad)) {
                 $findings += [ordered]@{ id = $rule.id; title = $rule.title; area = 'SSH'; severity = $rule.severity; status = 'fail'; evidence = $ssh; recommendation = $rule.recommendation; reference = 'CIS-aligned SSH baseline; verify the applicable benchmark release.' }
                 $checks += [ordered]@{ id = $rule.id; status = 'fail' }
             } else {
                 $passed++; $checks += [ordered]@{ id = $rule.id; status = 'pass' }
             }
+        } else {
+            $checks += [ordered]@{ id = $rule.id; status = 'not_assessed' }
         }
     }
     $firewall = ($script:sectionData["Firewall Status"] -join "`n")
@@ -91,6 +94,8 @@ function Get-PostureAnalysis() {
         } else {
             $passed++; $checks += [ordered]@{ id = 'WIN-FW-01'; status = 'pass' }
         }
+    } else {
+        $checks += [ordered]@{ id = 'WIN-FW-01'; status = 'not_assessed' }
     }
     $bitlocker = ($script:sectionData["Disk Encryption (BitLocker)"] -join "`n")
     if ($bitlocker -match 'ProtectionStatus\s*:\s*(On|Off)') {
@@ -100,8 +105,36 @@ function Get-PostureAnalysis() {
         } else {
             $passed++; $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'pass' }
         }
+    } else {
+        $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'not_assessed' }
     }
-    $assessed = $checks.Count
+    $defender = ($script:sectionData["Antivirus / Defender Status"] -join "`n")
+    if ($defender -match 'RealTimeProtectionEnabled\s*:\s*(True|False)') {
+        if ($defender -match 'RealTimeProtectionEnabled\s*:\s*False') {
+            $findings += [ordered]@{ id = 'WIN-DEF-01'; title = 'Enable Microsoft Defender real-time protection'; area = 'Endpoint Protection'; severity = 'Critical'; status = 'fail'; evidence = $defender; recommendation = 'Enable Microsoft Defender real-time protection or verify an approved enterprise endpoint protection replacement.'; reference = 'CIS-aligned Windows endpoint protection baseline.' }
+            $checks += [ordered]@{ id = 'WIN-DEF-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-DEF-01'; status = 'pass' }
+        }
+    } else { $checks += [ordered]@{ id = 'WIN-DEF-01'; status = 'not_assessed' } }
+    $policy = ($script:sectionData["Local Group Policy — Key Security Settings"] -join "`n")
+    if ($policy -match 'UAC Enabled \(1=yes\):\s*[01]') {
+        if ($policy -match 'UAC Enabled \(1=yes\):\s*0') {
+            $findings += [ordered]@{ id = 'WIN-UAC-01'; title = 'Enable User Account Control'; area = 'Access Control'; severity = 'High'; status = 'fail'; evidence = $policy; recommendation = 'Enable UAC (EnableLUA=1) and enforce approved elevation policies.'; reference = 'CIS-aligned Windows security baseline.' }
+            $checks += [ordered]@{ id = 'WIN-UAC-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-UAC-01'; status = 'pass' }
+        }
+    } else { $checks += [ordered]@{ id = 'WIN-UAC-01'; status = 'not_assessed' } }
+    if ($policy -match 'SMBv1 Feature State:\s*(Enabled|Disabled)') {
+        if ($policy -match 'SMBv1 Feature State:\s*Enabled') {
+            $findings += [ordered]@{ id = 'WIN-SMB-01'; title = 'Disable SMBv1'; area = 'Network'; severity = 'High'; status = 'fail'; evidence = $policy; recommendation = 'Disable the SMBv1 optional feature unless a formally approved legacy dependency exists.'; reference = 'CIS-aligned Windows network baseline.' }
+            $checks += [ordered]@{ id = 'WIN-SMB-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-SMB-01'; status = 'pass' }
+        }
+    } else { $checks += [ordered]@{ id = 'WIN-SMB-01'; status = 'not_assessed' } }
+    $assessed = @($checks | Where-Object { $_.status -in @('pass','fail') }).Count
     $score = if ($assessed -gt 0) { [math]::Round(($passed / $assessed) * 100) } else { $null }
     return [ordered]@{
         framework = 'CIS-aligned starter baseline (heuristic; not a CIS certification)'
@@ -109,6 +142,14 @@ function Get-PostureAnalysis() {
         assessed_checks = $assessed
         passed_checks = $passed
         failed_checks = $findings.Count
+        not_assessed_checks = @($checks | Where-Object { $_.status -eq 'not_assessed' }).Count
+        coverage_percent = if ($checks.Count -gt 0) { [math]::Round(($assessed / $checks.Count) * 100) } else { 0 }
+        severity_counts = [ordered]@{
+            Critical = @($findings | Where-Object { $_.severity -eq 'Critical' }).Count
+            High = @($findings | Where-Object { $_.severity -eq 'High' }).Count
+            Medium = @($findings | Where-Object { $_.severity -eq 'Medium' }).Count
+            Low = @($findings | Where-Object { $_.severity -eq 'Low' }).Count
+        }
         checks = @($checks)
         findings = @($findings)
     }
@@ -144,7 +185,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75re
 "@
     $analysis = Get-PostureAnalysis
     $scoreText = if ($null -eq $analysis.score) { 'Not enough evidence' } else { "$($analysis.score)%" }
-    $findingHtml = "<h2>Baseline score: $scoreText</h2>"
+    $findingHtml = "<h2>Baseline score: $scoreText</h2><p>Assessment coverage: $($analysis.coverage_percent)% · Assessed checks: $($analysis.assessed_checks) · Not assessed: $($analysis.not_assessed_checks)</p><p>Critical: $($analysis.severity_counts.Critical) · High: $($analysis.severity_counts.High) · Medium: $($analysis.severity_counts.Medium) · Low: $($analysis.severity_counts.Low)</p><h2>Control assessment</h2><ul>"
+    foreach ($check in $analysis.checks) { $findingHtml += "<li>$(& $encode $check.id) — $(& $encode $check.status)</li>" }
+    $findingHtml += "</ul>"
     foreach ($finding in $analysis.findings) { $findingHtml += "<section class='section'><h3>$(& $encode $finding.severity) - $(& $encode $finding.title)</h3><p>$(& $encode $finding.recommendation)</p><pre>$(& $encode $finding.evidence)</pre></section>" }
     $template += $findingHtml
     $content = Get-Content -LiteralPath $txtFile | ForEach-Object {
@@ -181,6 +224,8 @@ if ($SelfTest) {
     $txtFile = "windows_audit_${hostname}_${timestamp}.txt"
     $htmlFile = "windows_audit_${hostname}_${timestamp}.html"
     $jsonFile = "windows_audit_${hostname}_${timestamp}.json"
+    foreach ($path in @($txtFile, $htmlFile, $jsonFile)) { New-Item -ItemType File -Path $path -Force | Out-Null }
+    Protect-ReportFiles
     Set-Content -LiteralPath $txtFile -Value @(
         'Windows IT Audit Report',
         'Generated: 2000-01-01T00:00:00Z',
@@ -190,13 +235,15 @@ if ($SelfTest) {
         '== Firewall Status',
         'Synthetic firewall: enabled'
     )
-    $script:sections = @('System Identification', 'Firewall Status')
-    $script:sectionData = [ordered]@{
-        'System Identification' = [System.Collections.Generic.List[string]]::new()
-        'Firewall Status' = [System.Collections.Generic.List[string]]::new()
-    }
+    $script:sections = @('System Identification', 'SSH Configuration', 'Firewall Status', 'Disk Encryption (BitLocker)', 'Antivirus / Defender Status', 'Local Group Policy — Key Security Settings')
+    $script:sectionData = [ordered]@{}
+    foreach ($name in $script:sections) { $script:sectionData[$name] = [System.Collections.Generic.List[string]]::new() }
     $script:sectionData['System Identification'].Add('Synthetic OS: Windows Example Edition <synthetic>')
-    $script:sectionData['Firewall Status'].Add('Synthetic firewall: enabled')
+    $script:sectionData['SSH Configuration'].Add("PermitRootLogin no`nPasswordAuthentication no`nPermitEmptyPasswords no`nX11Forwarding no")
+    $script:sectionData['Firewall Status'].Add("Domain Enabled: True`nPrivate Enabled: True`nPublic Enabled: True")
+    $script:sectionData['Disk Encryption (BitLocker)'].Add('C: ProtectionStatus: On')
+    $script:sectionData['Antivirus / Defender Status'].Add('RealTimeProtectionEnabled: False')
+    $script:sectionData['Local Group Policy — Key Security Settings'].Add("UAC Enabled (1=yes): 0`nSMBv1 Feature State: Enabled")
     Convert-ToHtml
     Convert-ToJson
     Protect-ReportFiles
@@ -206,6 +253,8 @@ if ($SelfTest) {
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 
+foreach ($path in @($txtFile, $htmlFile, $jsonFile)) { New-Item -ItemType File -Path $path -Force | Out-Null }
+Protect-ReportFiles
 Set-Content $txtFile "Windows IT Audit Report"
 Add-Content $txtFile "Generated: $(Get-Date)"
 Add-Content $txtFile "Host: $($env:COMPUTERNAME)"
@@ -240,13 +289,24 @@ Write-Run "OpenSSH Server Settings" {
 }
 
 Write-Section "Firewall Status"
-Write-Run "Firewall Profiles" { Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction }
+Write-Run "Firewall Profiles" {
+    Get-NetFirewallProfile | ForEach-Object {
+        "$($_.Name) Enabled: $($_.Enabled); DefaultInboundAction: $($_.DefaultInboundAction); DefaultOutboundAction: $($_.DefaultOutboundAction)"
+    }
+}
 
 Write-Section "Antivirus / Defender Status"
-Write-Run "Defender Status" { Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureLastUpdated }
+Write-Run "Defender Status" {
+    $status = Get-MpComputerStatus
+    "AMServiceEnabled: $($status.AMServiceEnabled)`nAntivirusEnabled: $($status.AntivirusEnabled)`nRealTimeProtectionEnabled: $($status.RealTimeProtectionEnabled)`nAntivirusSignatureLastUpdated: $($status.AntivirusSignatureLastUpdated)"
+}
 
 Write-Section "Disk Encryption (BitLocker)"
-Write-Run "BitLocker Volumes" { Get-BitLockerVolume | Select-Object MountPoint, VolumeStatus, EncryptionPercentage, ProtectionStatus }
+Write-Run "BitLocker Volumes" {
+    Get-BitLockerVolume | ForEach-Object {
+        "$($_.MountPoint) VolumeStatus: $($_.VolumeStatus); EncryptionPercentage: $($_.EncryptionPercentage); ProtectionStatus: $($_.ProtectionStatus)"
+    }
+}
 
 Write-Section "Network — Listening Ports"
 Write-Run "TCP Listeners" { Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess | Sort-Object LocalPort }

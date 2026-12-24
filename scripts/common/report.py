@@ -12,6 +12,17 @@ def _section_text(sections, *names):
     return "\n".join(str(sections.get(name, "")) for name in names).lower()
 
 
+def _setting_evidence(text, key):
+    """Return only the first explicit setting for a directive."""
+    match = re.search(r"(?im)^\s*" + re.escape(key) + r"\s+(\S+)", text)
+    return match.group(0).strip() if match else ""
+
+
+def _matching_evidence(text, pattern):
+    """Return only lines containing the requested explicit evidence."""
+    return "\n".join(line.strip() for line in text.splitlines() if re.search(pattern, line, re.I))
+
+
 def analyze(platform, sections):
     """Evaluate a small, transparent baseline. Unknown evidence is not counted as a pass."""
     findings = []
@@ -32,22 +43,24 @@ def analyze(platform, sections):
             checks.append({"id": rule, "title": title, "status": "pass", "reference": reference})
 
     ssh_raw = _section_text(sections, "SSH Configuration", "SSH Server Configuration")
-    ssh = "\n".join(line for line in ssh_raw.splitlines() if re.match(r"\s*(permitrootlogin|passwordauthentication|permitemptypasswords|x11forwarding)\s+", line))
-    check("SSH-01", "Disable SSH root login", "SSH", ssh,
-          lambda x: bool(re.search(r"permitrootlogin\s+yes", x)),
+    ssh_settings = {
+        key: _setting_evidence(ssh_raw, key)
+        for key in ("permitrootlogin", "passwordauthentication", "permitemptypasswords", "x11forwarding")
+    }
+    check("SSH-01", "Disable SSH root login", "SSH", ssh_settings["permitrootlogin"],
+          lambda x: bool(re.search(r"\byes\b", x)),
           "High", "Set PermitRootLogin no in the effective sshd configuration, then validate and reload sshd.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
-    check("SSH-02", "Disable SSH password authentication", "SSH", ssh,
-          lambda x: bool(re.search(r"passwordauthentication\s+yes", x)),
+    check("SSH-02", "Disable SSH password authentication", "SSH", ssh_settings["passwordauthentication"],
+          lambda x: bool(re.search(r"\byes\b", x)),
           "Medium", "Prefer key-based authentication and set PasswordAuthentication no where operationally appropriate.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
-    check("SSH-03", "Disallow empty SSH passwords", "SSH", ssh,
-          lambda x: bool(re.search(r"permitemptypasswords\s+yes", x)),
+    check("SSH-03", "Disallow empty SSH passwords", "SSH", ssh_settings["permitemptypasswords"],
+          lambda x: bool(re.search(r"\byes\b", x)),
           "Critical", "Set PermitEmptyPasswords no and review account authentication policy.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
-
-    check("SSH-04", "Disable SSH X11 forwarding", "SSH", ssh,
-          lambda x: bool(re.search(r"x11forwarding\s+yes", x)),
+    check("SSH-04", "Disable SSH X11 forwarding", "SSH", ssh_settings["x11forwarding"],
+          lambda x: bool(re.search(r"\byes\b", x)),
           "Low", "Set X11Forwarding no unless an approved use case requires it.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
 
@@ -96,6 +109,49 @@ def analyze(platform, sections):
               "High", "Enable BitLocker on eligible fixed volumes and escrow recovery keys in an approved directory.",
               "CIS Windows benchmark family; confirm the benchmark release for the installed Windows version.")
 
+    if platform.lower() == "linux":
+        kernel = _section_text(sections, "Kernel Hardening Signals")
+        aslr = _matching_evidence(kernel, r"kernel\.randomize_va_space\s*=\s*[0-9]+")
+        check("LINUX-KRN-01", "Enable full address-space layout randomization", "Kernel", aslr,
+              lambda x: int(re.search(r"=\s*([0-9]+)", x).group(1)) < 2,
+              "Medium", "Set kernel.randomize_va_space = 2 unless a documented compatibility exception applies.",
+              "CIS-aligned Linux kernel baseline; validate for the distribution and release.")
+        rp_filter = _matching_evidence(kernel, r"net\.ipv4\.conf\.all\.rp_filter\s*=\s*[0-9]+")
+        check("LINUX-NET-01", "Enable reverse-path filtering", "Network", rp_filter,
+              lambda x: int(re.search(r"=\s*([0-9]+)", x).group(1)) == 0,
+              "Medium", "Set net.ipv4.conf.all.rp_filter to an approved non-zero mode; assess routing requirements first.",
+              "CIS-aligned Linux network baseline; validate for the distribution and release.")
+    elif platform.lower() == "macos":
+        security = _section_text(sections, "Gatekeeper & SIP Status")
+        gatekeeper = _matching_evidence(security, r"assessments (enabled|disabled)")
+        check("MACOS-GK-01", "Keep Gatekeeper assessments enabled", "Application Security", gatekeeper,
+              lambda x: bool(re.search(r"assessments disabled", x)),
+              "High", "Enable Gatekeeper assessments and investigate any policy exception.",
+              "CIS-aligned macOS security baseline; validate for the installed macOS release.")
+        sip = _matching_evidence(security, r"system integrity protection status:")
+        check("MACOS-SIP-01", "Keep System Integrity Protection enabled", "Platform Integrity", sip,
+              lambda x: bool(re.search(r"status:\s*disabled", x)),
+              "High", "Enable System Integrity Protection using Apple's supported recovery workflow.",
+              "CIS-aligned macOS security baseline; validate for the installed macOS release.")
+    elif platform.lower() == "windows":
+        defender = _section_text(sections, "Antivirus / Defender Status")
+        realtime = _matching_evidence(defender, r"realtimeprotectionenabled\s*:\s*(true|false)")
+        check("WIN-DEF-01", "Enable Microsoft Defender real-time protection", "Endpoint Protection", realtime,
+              lambda x: bool(re.search(r":\s*false\b", x)),
+              "Critical", "Enable Microsoft Defender real-time protection or verify an approved enterprise endpoint protection replacement.",
+              "CIS-aligned Windows endpoint protection baseline; validate for the Windows edition.")
+        uac_section = _section_text(sections, "Local Group Policy — Key Security Settings")
+        uac = _matching_evidence(uac_section, r"uac enabled \(1=yes\):\s*[01]")
+        check("WIN-UAC-01", "Enable User Account Control", "Access Control", uac,
+              lambda x: bool(re.search(r":\s*0\b", x)),
+              "High", "Enable UAC (EnableLUA=1) and enforce approved elevation policies.",
+              "CIS-aligned Windows security baseline; validate for the Windows edition.")
+        smb = _matching_evidence(uac_section, r"smbv1 feature state:\s*(enabled|disabled)")
+        check("WIN-SMB-01", "Disable SMBv1", "Network", smb,
+              lambda x: bool(re.search(r"enabled", x)),
+              "High", "Disable the SMBv1 optional feature unless a formally approved legacy dependency exists.",
+              "CIS-aligned Windows network baseline; validate for the Windows edition.")
+
     assessed = [item for item in checks if item["status"] in ("pass", "fail")]
     passed = sum(item["status"] == "pass" for item in assessed)
     score = round((passed / len(assessed)) * 100) if assessed else None
@@ -107,6 +163,9 @@ def analyze(platform, sections):
         "assessed_checks": len(assessed),
         "passed_checks": passed,
         "failed_checks": len(findings),
+        "not_assessed_checks": sum(item["status"] == "not_assessed" for item in checks),
+        "coverage_percent": round((len(assessed) / len(checks)) * 100) if checks else 0,
+        "severity_counts": {severity: sum(item["severity"] == severity for item in findings) for severity in ("Critical", "High", "Medium", "Low")},
         "checks": checks,
         "findings": findings,
     }
@@ -134,13 +193,18 @@ def render_html(payload, output_path):
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
         "<title>" + html.escape(title) + "</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:2rem;background:#f5f6f8;color:#20242a}main{max-width:1100px;margin:auto}.card,.section{background:white;padding:1rem;margin:1rem 0;border-radius:8px}.grid{display:flex;gap:1rem;flex-wrap:wrap}.metric{min-width:130px}.Critical{border-left:5px solid #8b1e1e}.High{border-left:5px solid #c45b25}.Medium{border-left:5px solid #b58a21}.Low{border-left:5px solid #3978b8}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75rem}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.5rem;border-bottom:1px solid #ddd}small{color:#555}</style></head><body><main>",
         "<h1>" + html.escape(title) + "</h1><p>Host: " + html.escape(payload["host"]) + " · Generated: " + html.escape(payload["generated"]) + "</p>",
-        "<div class=\"grid\"><div class=\"card metric\"><small>Baseline score</small><h2>" + html.escape(score) + "</h2></div><div class=\"card metric\"><small>Assessed checks</small><h2>" + str(analysis["assessed_checks"]) + "</h2></div><div class=\"card metric\"><small>Findings</small><h2>" + str(len(analysis["findings"])) + "</h2></div></div>",
+        "<div class=\"grid\"><div class=\"card metric\"><small>Baseline score</small><h2>" + html.escape(score) + "</h2></div><div class=\"card metric\"><small>Assessment coverage</small><h2>" + str(analysis["coverage_percent"]) + "%</h2></div><div class=\"card metric\"><small>Assessed checks</small><h2>" + str(analysis["assessed_checks"]) + "</h2></div><div class=\"card metric\"><small>Findings</small><h2>" + str(len(analysis["findings"])) + "</h2></div></div>",
         "<p><small>" + html.escape(analysis["framework"]) + "</small></p><h2>Actionable findings</h2>",
     ]
     if not analysis["findings"]:
         parts.append("<p>No failed checks were identified by the starter rules. Unassessed checks are not counted as passes.</p>")
     for item in analysis["findings"]:
         parts.append("<section class=\"card " + item["severity"] + "\"><h3>" + html.escape(item["severity"] + " · " + item["title"]) + "</h3><p>" + html.escape(item["recommendation"]) + "</p><p><small>" + html.escape(item["id"] + " · " + item["reference"]) + "</small></p><pre>" + html.escape(item["evidence"]) + "</pre></section>")
+    parts.append("<h2>Control assessment</h2><table><thead><tr><th>Control</th><th>Check</th><th>Status</th></tr></thead><tbody>")
+    for item in analysis["checks"]:
+        parts.append("<tr><td>" + html.escape(item["id"]) + "</td><td>" + html.escape(item["title"]) + "</td><td>" + html.escape(item["status"].replace("_", " ")) + "</td></tr>")
+    parts.append("</tbody></table>")
+    parts.append("<p><small>Severity totals: " + html.escape(", ".join(key + ": " + str(value) for key, value in analysis["severity_counts"].items())) + "</small></p>")
     parts.append("<h2>Collected sections</h2>")
     if isinstance(payload["sections"], dict):
         section_items = payload["sections"].items()

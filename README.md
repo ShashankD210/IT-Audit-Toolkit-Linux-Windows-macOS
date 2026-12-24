@@ -90,7 +90,7 @@ Each script:
 - Startup/persistence items (cron, launchd, scheduled tasks, services, autoruns)
 - Disk usage and encryption status (FileVault / BitLocker where checkable)
 - Recent/failed login activity
-- Risky configuration flags (e.g., SSH root login, SUID binaries, Defender status)
+- Risky configuration flags (e.g., SSH root login, SUID binaries, Defender status, Gatekeeper/SIP, UAC, SMBv1, and selected kernel hardening signals)
 
 ### Suggested audit workflow
 1. Run the relevant script on each target machine → securely collect the JSON reports centrally.

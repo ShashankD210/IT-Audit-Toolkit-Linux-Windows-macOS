@@ -56,13 +56,13 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             for command in commands:
                 path = bin_dir / command
                 if command == "date":
-                    body = "#!/bin/sh\nprintf '%s\\n' '20000101_000000'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '20000101_000000'\n"
                 elif command == "hostname":
-                    body = "#!/bin/sh\nprintf '%s\\n' '" + host + "'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '" + host + "'\n"
                 elif command == "id":
-                    body = "#!/bin/sh\nprintf '%s\\n' '1000'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '1000'\n"
                 else:
-                    body = "#!/bin/sh\nprintf '%s\\n' 'SYNTHETIC " + command + " output'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' 'SYNTHETIC " + command + " output'\n"
                 path.write_text(body, encoding="utf-8")
                 path.chmod(0o755)
             env = os.environ.copy()
@@ -129,11 +129,17 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             payload = json.loads(json_path.read_text(encoding="utf-8"))
             self.assertEqual(payload["schema_version"], "2.0")
             self.assertEqual(payload["analysis"]["score"], 0)
+            ssh_x11 = next(item for item in payload["analysis"]["checks"] if item["id"] == "SSH-04")
+            self.assertEqual(ssh_x11["status"], "not_assessed")
+            self.assertGreater(payload["analysis"]["not_assessed_checks"], 0)
+            self.assertLess(payload["analysis"]["coverage_percent"], 100)
             severities = {item["severity"] for item in payload["analysis"]["findings"]}
             self.assertIn("Critical", severities)
             self.assertIn("High", severities)
             dashboard = html_path.read_text(encoding="utf-8")
             self.assertIn("Actionable findings", dashboard)
+            self.assertIn("Assessment coverage", dashboard)
+            self.assertIn("Control assessment", dashboard)
             self.assertIn("PermitRootLogin", dashboard)
             self.assertIn("not a CIS certification", dashboard)
 
@@ -156,6 +162,70 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             self.assertEqual(analysis["assessed_checks"], 0)
             self.assertTrue(all(item["status"] == "not_assessed" for item in analysis["checks"]))
 
+    def test_platform_specific_controls_use_explicit_evidence(self):
+        cases = {
+            "Linux": (
+                "Host: linux-baseline.example.invalid\n"
+                "== Kernel Hardening Signals\n"
+                "kernel.randomize_va_space = 1\n"
+                "net.ipv4.conf.all.rp_filter = 0\n"
+                "== SSH Configuration\npermitrootlogin no\npasswordauthentication no\n"
+                "permitemptypasswords no\nx11forwarding no\n"
+                "== Firewall Status\nStatus: active\n"
+                "== Disk Encryption\nNAME TYPE FSTYPE\ncryptroot crypt crypto_LUKS\n",
+                {"LINUX-KRN-01", "LINUX-NET-01"},
+            ),
+            "macOS": (
+                "Host: mac-baseline.example.invalid\n"
+                "== SSH Configuration\npermitrootlogin no\npasswordauthentication no\n"
+                "permitemptypasswords no\nx11forwarding no\n"
+                "== Firewall Status\nFirewall is enabled. (State = 1)\n"
+                "== FileVault (Disk Encryption) Status\nFileVault is On.\n"
+                "== Gatekeeper & SIP Status\nassessments disabled\nSystem Integrity Protection status: disabled.\n",
+                {"MACOS-GK-01", "MACOS-SIP-01"},
+            ),
+            "Windows": (
+                "Host: win-baseline.example.invalid\n"
+                "== SSH Configuration\nPermitRootLogin no\nPasswordAuthentication no\n"
+                "PermitEmptyPasswords no\nX11Forwarding no\n"
+                "== Firewall Status\nDomain Enabled: True\nPrivate Enabled: True\nPublic Enabled: True\n"
+                "== Disk Encryption (BitLocker)\nProtectionStatus : On\n"
+                "== Antivirus / Defender Status\nRealTimeProtectionEnabled : False\n"
+                "== Local Group Policy — Key Security Settings\nUAC Enabled (1=yes): 0\nSMBv1 Feature State: Enabled\n",
+                {"WIN-DEF-01", "WIN-UAC-01", "WIN-SMB-01"},
+            ),
+        }
+        for platform, (report_text, expected_failures) in cases.items():
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as directory:
+                root = pathlib.Path(directory)
+                source = root / "input.txt"
+                html_path = root / "report.html"
+                json_path = root / "report.json"
+                source.write_text(report_text, encoding="utf-8")
+                subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), platform], check=True)
+                analysis = json.loads(json_path.read_text(encoding="utf-8"))["analysis"]
+                failed = {item["id"] for item in analysis["findings"]}
+                self.assertTrue(expected_failures.issubset(failed), (platform, failed))
+                self.assertEqual(analysis["assessed_checks"], analysis["passed_checks"] + analysis["failed_checks"])
+                self.assertEqual(analysis["coverage_percent"], round(analysis["assessed_checks"] / len(analysis["checks"]) * 100))
+
+    def test_fleet_aggregator_accepts_legacy_windows_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            legacy = root / "legacy-windows.json"
+            legacy.write_text(
+                json.dumps({"host": "legacy.example.invalid", "platform": "Windows", "sections": []}),
+                encoding="utf-8",
+            )
+            output = root / "fleet.json"
+            aggregator = ROOT / "scripts" / "common" / "aggregate_reports.py"
+            subprocess.run([sys.executable, str(aggregator), "--output", str(output), str(legacy)], check=True)
+            fleet = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(fleet["endpoint_count"], 1)
+            self.assertEqual(fleet["scored_endpoint_count"], 0)
+            self.assertIsNone(fleet["average_score"])
+            self.assertEqual(fleet["coverage_percent"], 0)
+
     def test_multi_endpoint_aggregation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
@@ -177,9 +247,14 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             aggregator = ROOT / "scripts" / "common" / "aggregate_reports.py"
             subprocess.run([sys.executable, str(aggregator), "--output", str(output), *reports], check=True)
             fleet = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(fleet["schema_version"], "1.1")
             self.assertEqual(fleet["endpoint_count"], 2)
             self.assertEqual({item["host"] for item in fleet["endpoints"]}, {"one.example.invalid", "two.example.invalid"})
             self.assertEqual(fleet["average_score"], 100.0)
+            self.assertEqual(fleet["coverage_percent"], 100)
+            self.assertNotIn(str(root), output.read_text(encoding="utf-8"))
+            if os.name == "posix":
+                self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o600)
 
 
 if __name__ == "__main__":
