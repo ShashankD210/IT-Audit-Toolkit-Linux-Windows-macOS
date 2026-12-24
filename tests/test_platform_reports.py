@@ -56,13 +56,13 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             for command in commands:
                 path = bin_dir / command
                 if command == "date":
-                    body = "#!/bin/sh\nprintf '%s\n' '20000101_000000'\n"
+                    body = "#!/bin/sh\nprintf '%s\\n' '20000101_000000'\n"
                 elif command == "hostname":
-                    body = "#!/bin/sh\nprintf '%s\n' '" + host + "'\n"
+                    body = "#!/bin/sh\nprintf '%s\\n' '" + host + "'\n"
                 elif command == "id":
-                    body = "#!/bin/sh\nprintf '%s\n' '1000'\n"
+                    body = "#!/bin/sh\nprintf '%s\\n' '1000'\n"
                 else:
-                    body = "#!/bin/sh\nprintf '%s\n' 'SYNTHETIC " + command + " output'\n"
+                    body = "#!/bin/sh\nprintf '%s\\n' 'SYNTHETIC " + command + " output'\n"
                 path.write_text(body, encoding="utf-8")
                 path.chmod(0o755)
             env = os.environ.copy()
