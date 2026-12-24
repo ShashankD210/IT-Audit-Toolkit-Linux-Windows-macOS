@@ -43,6 +43,10 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error; exit 1 }
+          $scriptText = Get-Content -LiteralPath $path -Raw
+          if (-not $scriptText.Contains('HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server')) { throw 'RDP registry probe path is missing or malformed.' }
+          if (-not $scriptText.Contains('HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System')) { throw 'UAC registry probe path is missing or malformed.' }
+          if ($scriptText.Contains('HKLM:\\\\System\\\\') -or $scriptText.Contains('HKLM:\\\\SOFTWARE\\\\')) { throw 'Registry paths contain doubled separators.' }
           $findings = Invoke-ScriptAnalyzer -Path $path -Severity Error
           if ($findings) { $findings | Format-List | Out-String | Write-Error; exit 1 }
           Write-Host 'PowerShell parser and PSScriptAnalyzer error checks passed.'
