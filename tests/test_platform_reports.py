@@ -144,10 +144,10 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             html_path = pathlib.Path(directory) / "report.html"
             json_path = pathlib.Path(directory) / "report.json"
             source.write_text(
-                "Host: unknown-evidence.example.invalid\\n"
-                "== SSH Configuration\\nSSH utility unavailable\\n"
-                "== Firewall Status\\nFirewall command not found\\n"
-                "== Disk Encryption\\nlsblk unavailable\\n",
+                "Host: unknown-evidence.example.invalid\n"
+                "== SSH Configuration\nSSH utility unavailable\n"
+                "== Firewall Status\nFirewall command not found\n"
+                "== Disk Encryption\nlsblk unavailable\n",
                 encoding="utf-8",
             )
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
