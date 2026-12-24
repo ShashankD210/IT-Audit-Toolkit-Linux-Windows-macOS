@@ -1,6 +1,8 @@
 # Security scoring and coverage
 
-## What the score means\n\nSee [Baseline control inventory](BASELINE_CONTROL_INVENTORY.md) for each local rule ID, evidence source, severity, and known limitation.
+## What the score means
+
+See [Baseline control inventory](BASELINE_CONTROL_INVENTORY.md) for each local rule ID, evidence source, severity, and known limitation.
 
 The report generators evaluate a deliberately small set of CIS-aligned starter checks for SSH, host firewall, storage encryption, and selected platform hardening settings. It assigns each failed check a severity (Critical, High, Medium, or Low), includes evidence, and gives a suggested next action. The HTML report presents a posture summary and actionable findings. JSON contains the same analysis for automation.
 
@@ -16,7 +18,8 @@ Checks with missing or ambiguous evidence are marked `not_assessed` and excluded
 - Rule coverage is intentionally limited and heuristic. A successful text match does not prove that every control is correctly configured.
 - Linux/macOS SSH evaluation prefers `sshd -T` effective settings when available and falls back to visible configuration directives.
 - Linux checks include SSH directives, firewall evidence, block-device encryption signals, ASLR (`kernel.randomize_va_space`), and reverse-path filtering (`net.ipv4.conf.all.rp_filter`). Validate all relevant physical and logical volumes independently.
-- macOS adds Gatekeeper assessment and System Integrity Protection checks; Windows adds Defender real-time protection, UAC, and SMBv1 checks to its firewall, OpenSSH, and BitLocker checks.\n- Firewall and encryption checks can be incomplete on hosts where commands are unavailable or privileges are restricted. The report exposes assessment coverage and per-control `not_assessed` statuses; missing evidence is not treated as a pass.
+- macOS adds Gatekeeper assessment and System Integrity Protection checks; Windows adds Defender real-time protection, UAC, and SMBv1 checks to its firewall, OpenSSH, and BitLocker checks.
+- Firewall and encryption checks can be incomplete on hosts where commands are unavailable or privileges are restricted. The report exposes assessment coverage and per-control `not_assessed` statuses; missing evidence is not treated as a pass.
 - Windows checks use explicit command output for OpenSSH directives, Firewall profiles, BitLocker protection, Defender real-time protection, UAC, and SMBv1. This does not replace full Group Policy or effective OpenSSH configuration evaluation.
 - Severity is a triage aid, not a substitute for business impact, exploitability, asset criticality, or compensating controls.
 
