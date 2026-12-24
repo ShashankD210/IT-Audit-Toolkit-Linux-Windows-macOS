@@ -60,7 +60,21 @@ Each collector writes TXT, HTML, and JSON reports to its current working directo
 
 Treat every generated report as sensitive operational data. Reports can contain hostnames, usernames, IP addresses, installed software, services, scheduled tasks, and authentication-event metadata. Store them with restricted access, redact before sharing, and do not commit reports from real machines to the public repository. Synthetic examples are provided in `examples/`.
 
-## Fleet aggregation\n\nAfter securely collecting endpoint JSON reports on an authorized management host, combine them into a fleet summary:\n\n```sh\npython3 scripts/common/aggregate_reports.py --output fleet-summary.json path/to/host-a.json path/to/host-b.json\n```\n\nThe aggregator reports endpoint counts, average available score, severity totals, and per-host findings. The output is created with owner-only permissions on POSIX systems. Store it as sensitive operational data.\n\n## Scoring limitations\n\nThe included checks are a small, transparent CIS-aligned starter baseline, not a complete CIS Benchmark implementation or certification. Scores cover only checks for which the collector captured evidence; unassessed checks are excluded rather than treated as passes. Validate each rule against the exact CIS benchmark version, OS release, and organizational policy before using scores for compliance decisions. See [Security scoring and coverage](SECURITY_SCORING.md).\n\n## Troubleshooting
+## Fleet aggregation
+
+After securely collecting endpoint JSON reports on an authorized management host, combine them into a fleet summary:
+
+```sh
+python3 scripts/common/aggregate_reports.py --output fleet-summary.json path/to/host-a.json path/to/host-b.json
+```
+
+The aggregator reports endpoint counts, average available score, severity totals, and per-host findings. The output is created with owner-only permissions on POSIX systems. Store it as sensitive operational data.
+
+## Scoring limitations
+
+The included checks are a small, transparent CIS-aligned starter baseline, not a complete CIS Benchmark implementation or certification. Scores cover only checks for which the collector captured evidence; unassessed checks are excluded rather than treated as passes. Validate each rule against the exact CIS benchmark version, OS release, and organizational policy before using scores for compliance decisions. See [Security scoring and coverage](SECURITY_SCORING.md).
+
+## Troubleshooting
 
 - **Python 3 not found (Linux/macOS):** install Python 3 using your OS package manager and confirm `python3 --version`.
 - **Bash version too old (macOS):** install a current Bash and invoke the script with its full path.
