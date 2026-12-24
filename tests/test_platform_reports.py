@@ -56,13 +56,13 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             for command in commands:
                 path = bin_dir / command
                 if command == "date":
-                    body = "#!/bin/sh\nprintf '%s\\n' '20000101_000000'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '20000101_000000'\n"
                 elif command == "hostname":
-                    body = "#!/bin/sh\nprintf '%s\\n' '" + host + "'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '" + host + "'\n"
                 elif command == "id":
-                    body = "#!/bin/sh\nprintf '%s\\n' '1000'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '1000'\n"
                 else:
-                    body = "#!/bin/sh\nprintf '%s\\n' 'SYNTHETIC " + command + " output'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' 'SYNTHETIC " + command + " output'\n"
                 path.write_text(body, encoding="utf-8")
                 path.chmod(0o755)
             env = os.environ.copy()
@@ -165,33 +165,33 @@ class SyntheticPlatformReportTests(unittest.TestCase):
     def test_platform_specific_controls_use_explicit_evidence(self):
         cases = {
             "Linux": (
-                "Host: linux-baseline.example.invalid\\n"
-                "== Kernel Hardening Signals\\n"
-                "kernel.randomize_va_space = 1\\n"
-                "net.ipv4.conf.all.rp_filter = 0\\n"
-                "== SSH Configuration\\npermitrootlogin no\\npasswordauthentication no\\n"
-                "permitemptypasswords no\\nx11forwarding no\\n"
-                "== Firewall Status\\nStatus: active\\n"
-                "== Disk Encryption\\nNAME TYPE FSTYPE\\ncryptroot crypt crypto_LUKS\\n",
+                "Host: linux-baseline.example.invalid\n"
+                "== Kernel Hardening Signals\n"
+                "kernel.randomize_va_space = 1\n"
+                "net.ipv4.conf.all.rp_filter = 0\n"
+                "== SSH Configuration\npermitrootlogin no\npasswordauthentication no\n"
+                "permitemptypasswords no\nx11forwarding no\n"
+                "== Firewall Status\nStatus: active\n"
+                "== Disk Encryption\nNAME TYPE FSTYPE\ncryptroot crypt crypto_LUKS\n",
                 {"LINUX-KRN-01", "LINUX-NET-01"},
             ),
             "macOS": (
-                "Host: mac-baseline.example.invalid\\n"
-                "== SSH Configuration\\npermitrootlogin no\\npasswordauthentication no\\n"
-                "permitemptypasswords no\\nx11forwarding no\\n"
-                "== Firewall Status\\nFirewall is enabled. (State = 1)\\n"
-                "== FileVault (Disk Encryption) Status\\nFileVault is On.\\n"
-                "== Gatekeeper & SIP Status\\nassessments disabled\\nSystem Integrity Protection status: disabled.\\n",
+                "Host: mac-baseline.example.invalid\n"
+                "== SSH Configuration\npermitrootlogin no\npasswordauthentication no\n"
+                "permitemptypasswords no\nx11forwarding no\n"
+                "== Firewall Status\nFirewall is enabled. (State = 1)\n"
+                "== FileVault (Disk Encryption) Status\nFileVault is On.\n"
+                "== Gatekeeper & SIP Status\nassessments disabled\nSystem Integrity Protection status: disabled.\n",
                 {"MACOS-GK-01", "MACOS-SIP-01"},
             ),
             "Windows": (
-                "Host: win-baseline.example.invalid\\n"
-                "== SSH Configuration\\nPermitRootLogin no\\nPasswordAuthentication no\\n"
-                "PermitEmptyPasswords no\\nX11Forwarding no\\n"
-                "== Firewall Status\\nDomain Enabled: True\\nPrivate Enabled: True\\nPublic Enabled: True\\n"
-                "== Disk Encryption (BitLocker)\\nProtectionStatus : On\\n"
-                "== Antivirus / Defender Status\\nRealTimeProtectionEnabled : False\\n"
-                "== Local Group Policy — Key Security Settings\\nUAC Enabled (1=yes): 0\\nSMBv1 Feature State: Enabled\\n",
+                "Host: win-baseline.example.invalid\n"
+                "== SSH Configuration\nPermitRootLogin no\nPasswordAuthentication no\n"
+                "PermitEmptyPasswords no\nX11Forwarding no\n"
+                "== Firewall Status\nDomain Enabled: True\nPrivate Enabled: True\nPublic Enabled: True\n"
+                "== Disk Encryption (BitLocker)\nProtectionStatus : On\n"
+                "== Antivirus / Defender Status\nRealTimeProtectionEnabled : False\n"
+                "== Local Group Policy — Key Security Settings\nUAC Enabled (1=yes): 0\nSMBv1 Feature State: Enabled\n",
                 {"WIN-DEF-01", "WIN-UAC-01", "WIN-SMB-01"},
             ),
         }
