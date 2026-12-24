@@ -46,6 +46,11 @@ def analyze(platform, sections):
           "Critical", "Set PermitEmptyPasswords no and review account authentication policy.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
 
+    check("SSH-04", "Disable SSH X11 forwarding", "SSH", ssh,
+          lambda x: bool(re.search(r"x11forwarding\s+yes", x)),
+          "Low", "Set X11Forwarding no unless an approved use case requires it.",
+          "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
+
     if platform.lower() == "linux":
         firewall = _section_text(sections, "Firewall Status")
         check("FW-01", "Host firewall is enabled", "Firewall", firewall,
@@ -130,7 +135,11 @@ def render_html(payload, output_path):
     for item in analysis["findings"]:
         parts.append("<section class=\"card " + item["severity"] + "\"><h3>" + html.escape(item["severity"] + " · " + item["title"]) + "</h3><p>" + html.escape(item["recommendation"]) + "</p><p><small>" + html.escape(item["id"] + " · " + item["reference"]) + "</small></p><pre>" + html.escape(item["evidence"]) + "</pre></section>")
     parts.append("<h2>Collected sections</h2>")
-    for name, data in payload["sections"].items() if isinstance(payload["sections"], dict) else [(item["name"], item["data"]) for item in payload["sections"]]:
+    if isinstance(payload["sections"], dict):
+        section_items = payload["sections"].items()
+    else:
+        section_items = ((item["name"], item["data"]) for item in payload["sections"])
+    for name, data in section_items:
         parts.append("<section class=\"section\"><h3>" + html.escape(name) + "</h3><pre>" + html.escape(str(data)) + "</pre></section>")
     parts.append("</main></body></html>")
     pathlib.Path(output_path).write_text("\n".join(parts) + "\n", encoding="utf-8")
