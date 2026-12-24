@@ -55,7 +55,45 @@ jobs:
           if ($json.host -ne 'synthetic-host.example.invalid') { throw 'Unexpected synthetic host value.' }
           if ($json.sections -isnot [array]) { throw 'Legacy sections array shape was not preserved.' }
           if ($json.sections.Count -ne 2) { throw 'Expected two synthetic report sections.' }
+          if ($null -eq $json.analysis) { throw 'Windows posture analysis is missing.' }
+          if ($json.analysis.framework -notmatch 'not a CIS certification') { throw 'CIS baseline disclaimer is missing.' }
           if ($json.sections[0].name -ne 'System Identification' -or $json.sections[0].data -notmatch 'Synthetic OS') { throw 'Legacy {name,data} entry shape or data was not preserved.' }
           $html = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.html') -Raw
           if ($html -notmatch '&lt;synthetic&gt;') { throw 'HTML output did not escape synthetic content.' }
+          if ($html -notmatch 'Baseline score') { throw 'HTML dashboard score is missing.' }
           Write-Host 'Windows synthetic report and JSON compatibility checks passed.'
+
+  macos-smoke:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate Bash syntax
+        run: |
+          bash -n scripts/linux/linux_audit.sh
+          bash -n scripts/macos/macos_audit.sh
+      - name: Test synthetic report pipelines and fleet aggregation
+        run: python -m unittest discover -s tests -v
+
+  sbom-and-security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate SPDX SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          artifact-name: it-audit-toolkit-sbom
+          output-file: it-audit-toolkit.spdx.json
+      - name: Scan source and dependencies
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'

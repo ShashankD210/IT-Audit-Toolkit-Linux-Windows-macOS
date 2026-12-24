@@ -126,12 +126,22 @@ section "Firewall Status"
 run "ufw status verbose 2>/dev/null"
 run "firewall-cmd --state 2>/dev/null; firewall-cmd --list-all 2>/dev/null"
 run "iptables -L -n -v 2>/dev/null"
+run "nft list ruleset 2>/dev/null"
 
 section "SSH Configuration"
-if [ -f /etc/ssh/sshd_config ]; then
-    run "grep -Ei '^(PermitRootLogin|PasswordAuthentication|PermitEmptyPasswords|Protocol|X11Forwarding)' /etc/ssh/sshd_config"
+if command -v sshd >/dev/null 2>&1; then
+    run "sshd -T 2>/dev/null | grep -Ei '^(permitrootlogin|passwordauthentication|permitemptypasswords|protocol|x11forwarding)'"
+elif [ -f /etc/ssh/sshd_config ]; then
+    run "grep -Ei '^[[:space:]]*(PermitRootLogin|PasswordAuthentication|PermitEmptyPasswords|Protocol|X11Forwarding)' /etc/ssh/sshd_config"
 else
-    echo "No /etc/ssh/sshd_config found — SSH server not installed on this host." >> "$OUT"
+    echo "No sshd binary or /etc/ssh/sshd_config found — SSH server may not be installed." >> "$OUT"
+fi
+
+section "Disk Encryption"
+if command -v lsblk >/dev/null 2>&1; then
+    run "lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINTS"
+else
+    echo "lsblk unavailable — disk encryption status not assessed." >> "$OUT"
 fi
 
 section "Installed Packages (count)"

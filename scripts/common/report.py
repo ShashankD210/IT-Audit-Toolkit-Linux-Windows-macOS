@@ -1,28 +1,163 @@
 #!/usr/bin/env python3
-"""Generate safely escaped HTML and valid JSON from an audit text report."""
-import datetime, html, json, pathlib, sys
-def main():
-    if len(sys.argv) != 5: raise SystemExit("usage: report.py INPUT.txt OUTPUT.html OUTPUT.json PLATFORM")
-    source, html_path, json_path = map(pathlib.Path, sys.argv[1:4])
-    platform = sys.argv[4]
-    text = source.read_text(encoding="utf-8", errors="replace")
+"""Create escaped audit reports, heuristic CIS-aligned findings, and a posture score."""
+import datetime
+import html
+import json
+import pathlib
+import re
+import sys
+
+
+def _section_text(sections, *names):
+    return "\n".join(str(sections.get(name, "")) for name in names).lower()
+
+
+def analyze(platform, sections):
+    """Evaluate a small, transparent baseline. Unknown evidence is not counted as a pass."""
+    findings = []
+    checks = []
+
+    def check(rule, title, area, evidence, bad, severity, recommendation, reference):
+        if not evidence.strip():
+            checks.append({"id": rule, "title": title, "status": "not_assessed", "reference": reference})
+            return
+        if bad(evidence):
+            findings.append({
+                "id": rule, "title": title, "area": area, "severity": severity,
+                "status": "fail", "evidence": evidence.strip()[:600],
+                "recommendation": recommendation, "reference": reference,
+            })
+            checks.append({"id": rule, "title": title, "status": "fail", "reference": reference})
+        else:
+            checks.append({"id": rule, "title": title, "status": "pass", "reference": reference})
+
+    ssh_raw = _section_text(sections, "SSH Configuration", "SSH Server Configuration")
+    ssh = "\n".join(line for line in ssh_raw.splitlines() if re.match(r"\s*(permitrootlogin|passwordauthentication|permitemptypasswords)\s+", line))
+    check("SSH-01", "Disable SSH root login", "SSH", ssh,
+          lambda x: bool(re.search(r"permitrootlogin\s+(yes|without-password)", x)),
+          "High", "Set PermitRootLogin no in the effective sshd configuration, then validate and reload sshd.",
+          "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
+    check("SSH-02", "Disable SSH password authentication", "SSH", ssh,
+          lambda x: bool(re.search(r"passwordauthentication\s+yes", x)),
+          "Medium", "Prefer key-based authentication and set PasswordAuthentication no where operationally appropriate.",
+          "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
+    check("SSH-03", "Disallow empty SSH passwords", "SSH", ssh,
+          lambda x: bool(re.search(r"permitemptypasswords\s+yes", x)),
+          "Critical", "Set PermitEmptyPasswords no and review account authentication policy.",
+          "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
+
+    if platform.lower() == "linux":
+        firewall = _section_text(sections, "Firewall Status")
+        check("FW-01", "Host firewall is enabled", "Firewall", firewall,
+              lambda x: not (bool(re.search(r"status:\s*active", x)) or
+                             bool(re.search(r"(?m)^running\s*$", x)) or "table inet" in x),
+              "High", "Enable and configure the host firewall (for example, UFW, firewalld, or nftables) with an approved inbound policy.",
+              "CIS-aligned network firewall baseline.")
+        encryption = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
+        check("ENC-01", "System storage encryption is evidenced", "Encryption", encryption,
+              lambda x: "crypto_luks" not in x and "crypt" not in x and "encrypted" not in x,
+              "High", "Verify full-disk or volume encryption (for example, LUKS) and document the approved key-management process.",
+              "CIS-aligned storage protection baseline.")
+    elif platform.lower() == "macos":
+        firewall = _section_text(sections, "Firewall Status")
+        check("FW-01", "Application firewall is enabled", "Firewall", firewall,
+              lambda x: not (bool(re.search(r"state\s+is\s+enabled|firewall is enabled", x)) or
+                             bool(re.search(r"state\s*=\s*1\b", x))),
+              "High", "Enable the macOS Application Firewall and review its inbound connection policy.",
+              "CIS macOS benchmark family; confirm the benchmark release for the installed macOS version.")
+        encryption = _section_text(sections, "FileVault (Disk Encryption) Status")
+        check("ENC-01", "FileVault is enabled", "Encryption", encryption,
+              lambda x: "filevault is on" not in x and "filevault is enabled" not in x,
+              "High", "Enable FileVault and escrow recovery keys using the organization's approved process.",
+              "CIS macOS benchmark family; confirm the benchmark release for the installed macOS version.")
+    elif platform.lower() == "windows":
+        firewall = _section_text(sections, "Firewall Status")
+        check("FW-01", "Windows Firewall profiles are enabled", "Firewall", firewall,
+              lambda x: bool(re.search(r"enabled\s*[:=]\s*false", x)) or
+                        len(re.findall(r"enabled\s*[:=]\s*true", x)) < 3,
+              "High", "Enable Domain, Private, and Public Windows Firewall profiles and apply approved inbound rules.",
+              "CIS Windows benchmark family; confirm the benchmark release for the installed Windows version.")
+        encryption = _section_text(sections, "Disk Encryption (BitLocker)")
+        check("ENC-01", "BitLocker protection is enabled", "Encryption", encryption,
+              lambda x: "protectionstatus" not in x or
+                        not bool(re.search(r"protectionstatus\s*[:=]\s*(on|1)", x)),
+              "High", "Enable BitLocker on eligible fixed volumes and escrow recovery keys in an approved directory.",
+              "CIS Windows benchmark family; confirm the benchmark release for the installed Windows version.")
+
+    assessed = [item for item in checks if item["status"] in ("pass", "fail")]
+    passed = sum(item["status"] == "pass" for item in assessed)
+    score = round((passed / len(assessed)) * 100) if assessed else None
+    order = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
+    findings.sort(key=lambda item: order[item["severity"]])
+    return {
+        "framework": "CIS-aligned starter baseline (heuristic; not a CIS certification)",
+        "score": score,
+        "assessed_checks": len(assessed),
+        "passed_checks": passed,
+        "failed_checks": len(findings),
+        "checks": checks,
+        "findings": findings,
+    }
+
+
+def parse_sections(text):
     sections, current, lines = {}, None, []
     for line in text.splitlines():
         if line.startswith("== "):
-            if current is not None: sections[current] = "\n".join(lines).strip()
+            if current is not None:
+                sections[current] = "\n".join(lines).strip()
             current, lines = line[3:].strip(), []
-        elif current is not None: lines.append(line)
-    if current is not None: sections[current] = "\n".join(lines).strip()
+        elif current is not None:
+            lines.append(line)
+    if current is not None:
+        sections[current] = "\n".join(lines).strip()
+    return sections
+
+
+def render_html(payload, output_path):
+    title = payload["report"]
+    analysis = payload["analysis"]
+    score = "Not enough evidence" if analysis["score"] is None else str(analysis["score"]) + "%"
+    parts = [
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
+        "<title>" + html.escape(title) + "</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:2rem;background:#f5f6f8;color:#20242a}main{max-width:1100px;margin:auto}.card,.section{background:white;padding:1rem;margin:1rem 0;border-radius:8px}.grid{display:flex;gap:1rem;flex-wrap:wrap}.metric{min-width:130px}.Critical{border-left:5px solid #8b1e1e}.High{border-left:5px solid #c45b25}.Medium{border-left:5px solid #b58a21}.Low{border-left:5px solid #3978b8}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75rem}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.5rem;border-bottom:1px solid #ddd}small{color:#555}</style></head><body><main>",
+        "<h1>" + html.escape(title) + "</h1><p>Host: " + html.escape(payload["host"]) + " · Generated: " + html.escape(payload["generated"]) + "</p>",
+        "<div class=\"grid\"><div class=\"card metric\"><small>Baseline score</small><h2>" + html.escape(score) + "</h2></div><div class=\"card metric\"><small>Assessed checks</small><h2>" + str(analysis["assessed_checks"]) + "</h2></div><div class=\"card metric\"><small>Findings</small><h2>" + str(len(analysis["findings"])) + "</h2></div></div>",
+        "<p><small>" + html.escape(analysis["framework"]) + "</small></p><h2>Actionable findings</h2>",
+    ]
+    if not analysis["findings"]:
+        parts.append("<p>No failed checks were identified by the starter rules. Unassessed checks are not counted as passes.</p>")
+    for item in analysis["findings"]:
+        parts.append("<section class=\"card " + item["severity"] + "\"><h3>" + html.escape(item["severity"] + " · " + item["title"]) + "</h3><p>" + html.escape(item["recommendation"]) + "</p><p><small>" + html.escape(item["id"] + " · " + item["reference"]) + "</small></p><pre>" + html.escape(item["evidence"]) + "</pre></section>")
+    parts.append("<h2>Collected sections</h2>")
+    for name, data in payload["sections"].items() if isinstance(payload["sections"], dict) else [(item["name"], item["data"]) for item in payload["sections"]]:
+        parts.append("<section class=\"section\"><h3>" + html.escape(name) + "</h3><pre>" + html.escape(str(data)) + "</pre></section>")
+    parts.append("</main></body></html>")
+    pathlib.Path(output_path).write_text("\n".join(parts) + "\n", encoding="utf-8")
+
+
+def main():
+    if len(sys.argv) != 5:
+        raise SystemExit("usage: report.py INPUT.txt OUTPUT.html OUTPUT.json PLATFORM")
+    source, html_path, json_path = map(pathlib.Path, sys.argv[1:4])
+    platform = sys.argv[4]
+    text = source.read_text(encoding="utf-8", errors="replace")
+    sections = parse_sections(text)
     host = next((line[6:].strip() for line in text.splitlines() if line.startswith("Host: ")), "unknown")
     generated = datetime.datetime.now(datetime.timezone.utc).isoformat()
     title = platform + " IT Audit Report"
-    payload = {"report": title, "generated": generated, "host": host, "sections": sections}
-    pathlib.Path(json_path).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    parts = ["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
-             "<title>" + html.escape(title) + "</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:2rem;background:#f5f6f8;color:#20242a}main{max-width:1100px;margin:auto}.section{background:white;padding:1rem;margin:1rem 0;border-left:4px solid #3978b8}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75rem}</style></head><body><main>",
-             "<h1>" + html.escape(title) + "</h1><p>Generated: " + html.escape(generated) + "</p><p>Host: " + html.escape(host) + "</p>"]
-    for name, data in sections.items():
-        parts.append("<section class=\"section\"><h2>" + html.escape(name) + "</h2><pre>" + html.escape(data) + "</pre></section>")
-    parts.append("</main></body></html>")
-    pathlib.Path(html_path).write_text("\n".join(parts) + "\n", encoding="utf-8")
-if __name__ == "__main__": main()
+    payload = {
+        "schema_version": "2.0",
+        "report": title,
+        "generated": generated,
+        "host": host,
+        "platform": platform,
+        "sections": sections,
+        "analysis": analyze(platform, sections),
+    }
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    render_html(payload, html_path)
+
+
+if __name__ == "__main__":
+    main()

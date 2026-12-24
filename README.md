@@ -92,11 +92,16 @@ Each script:
 - Risky configuration flags (e.g., SSH root login, SUID binaries, Defender status)
 
 ### Suggested audit workflow
-1. Run the relevant script on each target machine → collect the text reports centrally.
-2. Run **Lynis** (Linux/macOS) or **CIS-CAT Lite** (Windows) for a scored compliance baseline.
-3. Run **OpenSCAP** against a CIS or STIG profile if you need a formal compliance report.
+1. Run the relevant script on each target machine → securely collect the JSON reports centrally.
+2. Combine endpoint JSON files with `python3 scripts/common/aggregate_reports.py --output fleet-summary.json host-a.json host-b.json` for fleet-level severity totals and average available score.
+3. Run **Lynis** (Linux/macOS) or **CIS-CAT Lite** (Windows) for a deeper compliance baseline.
+4. Run **OpenSCAP** against a CIS or STIG profile if you need a formal compliance report.
 4. For fleets, deploy **osquery** (optionally fed into **Wazuh**) for continuous, queryable visibility instead of one-off scans.
-5. Run **Nmap** from an external vantage point to confirm the network-facing attack surface matches what the host-level scan reported.
+6. Run **Nmap** from an external vantage point to confirm the network-facing attack surface matches what the host-level scan reported.
+
+## Security scoring and coverage
+
+The built-in scoring rules are a limited CIS-aligned starter baseline, not a complete CIS Benchmark implementation or certification. Unassessed checks are excluded from the score. Review [docs/SECURITY_SCORING.md](docs/SECURITY_SCORING.md) before using scores for audit or compliance decisions.
 
 ## Report handling and privacy
 

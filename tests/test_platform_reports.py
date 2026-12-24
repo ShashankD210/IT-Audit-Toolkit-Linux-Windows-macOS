@@ -41,6 +41,8 @@ class SyntheticPlatformReportTests(unittest.TestCase):
 
 
     def _run_shell_collector_with_synthetic_commands(self, platform, script_relative, host):
+        if not shutil.which("bash"):
+            self.skipTest("Bash is not available on this runner")
         script = ROOT / script_relative
         commands = (
             "date hostname id cat uname uptime lscpu free df awk grep ls systemctl find "
@@ -54,13 +56,13 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             for command in commands:
                 path = bin_dir / command
                 if command == "date":
-                    body = "#!/bin/sh\nprintf '%s\\n' '20000101_000000'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '20000101_000000'\n"
                 elif command == "hostname":
-                    body = "#!/bin/sh\nprintf '%s\\n' '" + host + "'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '" + host + "'\n"
                 elif command == "id":
-                    body = "#!/bin/sh\nprintf '%s\\n' '1000'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '1000'\n"
                 else:
-                    body = "#!/bin/sh\nprintf '%s\\n' 'SYNTHETIC " + command + " output'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' 'SYNTHETIC " + command + " output'\n"
                 path.write_text(body, encoding="utf-8")
                 path.chmod(0o755)
             env = os.environ.copy()
@@ -108,6 +110,57 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             self.assertEqual(set(section), {"name", "data"})
             self.assertIsInstance(section["name"], str)
             self.assertIsInstance(section["data"], str)
+
+
+    def test_cis_aligned_findings_and_dashboard_are_generated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = pathlib.Path(directory) / "input.txt"
+            html_path = pathlib.Path(directory) / "report.html"
+            json_path = pathlib.Path(directory) / "report.json"
+            source.write_text(
+                "Host: sample.example.invalid\n"
+                "== SSH Configuration\n"
+                "permitrootlogin yes\npasswordauthentication yes\npermitemptypasswords yes\n"
+                "== Firewall Status\nStatus: inactive\n"
+                "== Disk Encryption\n/dev/sda1 ext4 /\n",
+                encoding="utf-8",
+            )
+            subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
+            payload = json.loads(json_path.read_text(encoding="utf-8"))
+            self.assertEqual(payload["schema_version"], "2.0")
+            self.assertEqual(payload["analysis"]["score"], 0)
+            severities = {item["severity"] for item in payload["analysis"]["findings"]}
+            self.assertIn("Critical", severities)
+            self.assertIn("High", severities)
+            dashboard = html_path.read_text(encoding="utf-8")
+            self.assertIn("Actionable findings", dashboard)
+            self.assertIn("PermitRootLogin", dashboard)
+            self.assertIn("not a CIS certification", dashboard)
+
+    def test_multi_endpoint_aggregation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            reports = []
+            for index, host in enumerate(("one.example.invalid", "two.example.invalid")):
+                source = root / f"input{index}.txt"
+                html_path = root / f"report{index}.html"
+                json_path = root / f"report{index}.json"
+                source.write_text(
+                    f"Host: {host}\n== SSH Configuration\npermitrootlogin no\n"
+                    "passwordauthentication no\npermitemptypasswords no\n"
+                    "== Firewall Status\nStatus: active\n"
+                    "== Disk Encryption\ncrypto_LUKS\n",
+                    encoding="utf-8",
+                )
+                subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
+                reports.append(str(json_path))
+            output = root / "fleet.json"
+            aggregator = ROOT / "scripts" / "common" / "aggregate_reports.py"
+            subprocess.run([sys.executable, str(aggregator), "--output", str(output), *reports], check=True)
+            fleet = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(fleet["endpoint_count"], 2)
+            self.assertEqual({item["host"] for item in fleet["endpoints"]}, {"one.example.invalid", "two.example.invalid"})
+            self.assertEqual(fleet["average_score"], 100.0)
 
 
 if __name__ == "__main__":
