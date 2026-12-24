@@ -28,7 +28,7 @@ trap 'rm -rf "$tmpdir"' EXIT
     cd "$tmpdir"
     # The collector is read-only; running without sudo also validates graceful
     # handling of permission-limited inventory commands on a hosted runner.
-    bash "$repo_root/scripts/macos/macos_audit.sh" >/dev/null
+    /bin/bash "$repo_root/scripts/macos/macos_audit.sh" >/dev/null
 )
 
 json_file="$(find "$tmpdir" -maxdepth 1 -type f -name 'macos_audit_*.json' -print -quit)"
