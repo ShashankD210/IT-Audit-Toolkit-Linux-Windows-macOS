@@ -200,6 +200,11 @@ def render_html(payload, output_path):
         parts.append("<p>No failed checks were identified by the starter rules. Unassessed checks are not counted as passes.</p>")
     for item in analysis["findings"]:
         parts.append("<section class=\"card " + item["severity"] + "\"><h3>" + html.escape(item["severity"] + " · " + item["title"]) + "</h3><p>" + html.escape(item["recommendation"]) + "</p><p><small>" + html.escape(item["id"] + " · " + item["reference"]) + "</small></p><pre>" + html.escape(item["evidence"]) + "</pre></section>")
+    parts.append("<h2>Control assessment</h2><table><thead><tr><th>Control</th><th>Check</th><th>Status</th></tr></thead><tbody>")
+    for item in analysis["checks"]:
+        parts.append("<tr><td>" + html.escape(item["id"]) + "</td><td>" + html.escape(item["title"]) + "</td><td>" + html.escape(item["status"].replace("_", " ")) + "</td></tr>")
+    parts.append("</tbody></table>")
+    parts.append("<p><small>Severity totals: " + html.escape(", ".join(key + ": " + str(value) for key, value in analysis["severity_counts"].items())) + "</small></p>")
     parts.append("<h2>Collected sections</h2>")
     if isinstance(payload["sections"], dict):
         section_items = payload["sections"].items()
