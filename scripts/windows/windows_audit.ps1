@@ -97,6 +97,14 @@ function Get-PostureAnalysis() {
     } else {
         $checks += [ordered]@{ id = 'WIN-FW-01'; status = 'not_assessed' }
     }
+    $inboundActions = [regex]::Matches($firewall, 'DefaultInboundAction:\s*(Block|Allow)')
+    if ($inboundActions.Count -gt 0) {
+        $blockProfiles = [regex]::Matches($firewall, 'DefaultInboundAction:\s*Block').Count
+        if ($blockProfiles -lt 3 -or $firewall -match 'DefaultInboundAction:\s*Allow') {
+            $findings += [ordered]@{ id = 'WIN-FW-02'; title = 'Block unsolicited inbound traffic by default'; area = 'Firewall'; severity = 'High'; status = 'fail'; evidence = $firewall; recommendation = 'Set the effective inbound default action to Block for Domain, Private, and Public profiles; retain explicit, least-privilege allow rules.'; reference = 'CIS Windows Firewall profile guidance.' }
+            $checks += [ordered]@{ id = 'WIN-FW-02'; status = 'fail' }
+        } else { $passed++; $checks += [ordered]@{ id = 'WIN-FW-02'; status = 'pass' } }
+    } else { $checks += [ordered]@{ id = 'WIN-FW-02'; status = 'not_assessed' } }
     $bitlocker = ($script:sectionData["Disk Encryption (BitLocker)"] -join "`n")
     if ($bitlocker -match 'ProtectionStatus\s*:\s*(On|Off)') {
         if ($bitlocker -notmatch 'ProtectionStatus\s*:\s*On' -or $bitlocker -match 'ProtectionStatus\s*:\s*Off') {
@@ -142,6 +150,15 @@ function Get-PostureAnalysis() {
             $passed++; $checks += [ordered]@{ id = 'WIN-RDP-01'; status = 'pass' }
         }
     } else { $checks += [ordered]@{ id = 'WIN-RDP-01'; status = 'not_assessed' } }
+    $nla = [regex]::Match($policy, 'NLA Required \(1=yes\):\s*([01])')
+    if ($policy -match 'RDP Disabled \(1=yes\):\s*1') {
+        $passed++; $checks += [ordered]@{ id = 'WIN-RDP-02'; status = 'pass' }
+    } elseif ($nla.Success) {
+        if ($nla.Groups[1].Value -eq '0') {
+            $findings += [ordered]@{ id = 'WIN-RDP-02'; title = 'Require Network Level Authentication for Remote Desktop'; area = 'Remote Access'; severity = 'High'; status = 'fail'; evidence = $nla.Value; recommendation = 'Require Network Level Authentication for enabled Remote Desktop listeners and verify the effective policy setting.'; reference = 'CIS Windows remote-access recommendation.' }
+            $checks += [ordered]@{ id = 'WIN-RDP-02'; status = 'fail' }
+        } else { $passed++; $checks += [ordered]@{ id = 'WIN-RDP-02'; status = 'pass' } }
+    } else { $checks += [ordered]@{ id = 'WIN-RDP-02'; status = 'not_assessed' } }
     $assessed = @($checks | Where-Object { $_.status -in @('pass','fail') }).Count
     $score = if ($assessed -gt 0) { [math]::Round(($passed / $assessed) * 100) } else { $null }
     return [ordered]@{
@@ -251,10 +268,10 @@ if ($SelfTest) {
     foreach ($name in $script:sections) { $script:sectionData[$name] = [System.Collections.Generic.List[string]]::new() }
     $script:sectionData['System Identification'].Add('Synthetic OS: Windows Example Edition <synthetic>')
     $script:sectionData['SSH Configuration'].Add("PermitRootLogin no`nPasswordAuthentication no`nPermitEmptyPasswords no`nX11Forwarding no")
-    $script:sectionData['Firewall Status'].Add("Domain Enabled: True`nPrivate Enabled: True`nPublic Enabled: True")
+    $script:sectionData['Firewall Status'].Add("Domain Enabled: True; DefaultInboundAction: Allow`nPrivate Enabled: True; DefaultInboundAction: Block`nPublic Enabled: True; DefaultInboundAction: Block")
     $script:sectionData['Disk Encryption (BitLocker)'].Add('C: ProtectionStatus: On')
     $script:sectionData['Antivirus / Defender Status'].Add('RealTimeProtectionEnabled: False')
-    $script:sectionData['Local Group Policy — Key Security Settings'].Add("RDP Disabled (1=yes): 0`nUAC Enabled (1=yes): 0`nSMBv1 Feature State: Enabled")
+    $script:sectionData['Local Group Policy — Key Security Settings'].Add("RDP Disabled (1=yes): 0`nNLA Required (1=yes): 0`nUAC Enabled (1=yes): 0`nSMBv1 Feature State: Enabled")
     Convert-ToHtml
     Convert-ToJson
     Protect-ReportFiles
@@ -300,10 +317,17 @@ Write-Run "OpenSSH Server Settings" {
 }
 
 Write-Section "Firewall Status"
-Write-Run "Firewall Profiles" {
-    Get-NetFirewallProfile | ForEach-Object {
+Write-Run "Firewall Profiles (effective ActiveStore policy)" {
+    Get-NetFirewallProfile -PolicyStore ActiveStore | ForEach-Object {
         "$($_.Name) Enabled: $($_.Enabled); DefaultInboundAction: $($_.DefaultInboundAction); DefaultOutboundAction: $($_.DefaultOutboundAction)"
     }
+}
+Write-Run "Effective enabled inbound allow rules (review scope and ports)" {
+    Get-NetFirewallRule -PolicyStore ActiveStore -Enabled True -Direction Inbound -Action Allow | ForEach-Object {
+        $address = $_ | Get-NetFirewallAddressFilter
+        $port = $_ | Get-NetFirewallPortFilter
+        [pscustomobject]@{ DisplayName = $_.DisplayName; Profile = $_.Profile; RemoteAddress = ($address.RemoteAddress -join ','); Protocol = $port.Protocol; LocalPort = ($port.LocalPort -join ',') }
+    } | Format-Table -AutoSize
 }
 
 Write-Section "Antivirus / Defender Status"
@@ -348,6 +372,13 @@ Write-Section "Local Group Policy — Key Security Settings"
 Write-Run "RDP disabled signal" {
     $rdp = (Get-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name fDenyTSConnections).fDenyTSConnections
     "RDP Disabled (1=yes): $rdp"
+}
+Write-Run "RDP Network Level Authentication requirement" {
+    $policyPath = "HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services"
+    $listenerPath = "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp"
+    $nla = Get-ItemPropertyValue -Path $policyPath -Name UserAuthentication -ErrorAction SilentlyContinue
+    if ($null -eq $nla) { $nla = Get-ItemPropertyValue -Path $listenerPath -Name UserAuthentication -ErrorAction SilentlyContinue }
+    if ($null -eq $nla) { "NLA Required (1=yes): NotConfigured" } else { "NLA Required (1=yes): $nla" }
 }
 Write-Run "UAC enabled signal" {
     $uac = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name EnableLUA).EnableLUA
