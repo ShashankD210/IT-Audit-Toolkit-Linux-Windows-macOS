@@ -43,6 +43,10 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error; exit 1 }
+          $scriptText = Get-Content -LiteralPath $path -Raw
+          if (-not $scriptText.Contains('HKLM:\System\CurrentControlSet\Control\Terminal Server')) { throw 'RDP registry probe path is missing or malformed.' }
+          if (-not $scriptText.Contains('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System')) { throw 'UAC registry probe path is missing or malformed.' }
+          if ($scriptText.Contains('HKLM:\\System\\') -or $scriptText.Contains('HKLM:\\SOFTWARE\\')) { throw 'Registry paths contain doubled separators.' }
           $findings = Invoke-ScriptAnalyzer -Path $path -Severity Error
           if ($findings) { $findings | Format-List | Out-String | Write-Error; exit 1 }
           Write-Host 'PowerShell parser and PSScriptAnalyzer error checks passed.'
@@ -56,6 +60,12 @@ jobs:
           $json = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.json') -Raw | ConvertFrom-Json
           if ($json.host -ne 'synthetic-host.example.invalid') { throw 'Unexpected synthetic host value.' }
           if ($json.platform -ne 'Windows' -or $json.schema_version -ne '2.1') { throw 'Windows JSON schema/platform metadata is missing.' }
+          $txtPath = Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.txt'
+          $acl = Get-Acl -LiteralPath $txtPath
+          if (-not $acl.AreAccessRulesProtected) { throw 'Windows report ACL inheritance was not disabled.' }
+          $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+          $userFullControl = $acl.Access | Where-Object { $_.IdentityReference.Value -eq $identity -and $_.AccessControlType -eq 'Allow' -and $_.FileSystemRights.ToString() -match 'FullControl' }
+          if (-not $userFullControl) { throw 'Current user does not have explicit full control of the report.' }
           if ($json.sections -isnot [array]) { throw 'Legacy sections array shape was not preserved.' }
           if ($json.sections.Count -ne 6) { throw 'Expected six synthetic report sections.' }
           if ($null -eq $json.analysis) { throw 'Windows posture analysis is missing.' }
