@@ -56,13 +56,13 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             for command in commands:
                 path = bin_dir / command
                 if command == "date":
-                    body = "#!/bin/sh\nprintf '%s\\n' '20000101_000000'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '20000101_000000'\n"
                 elif command == "hostname":
-                    body = "#!/bin/sh\nprintf '%s\\n' '" + host + "'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '" + host + "'\n"
                 elif command == "id":
-                    body = "#!/bin/sh\nprintf '%s\\n' '1000'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' '1000'\n"
                 else:
-                    body = "#!/bin/sh\nprintf '%s\\n' 'SYNTHETIC " + command + " output'\n"
+                    body = "#!/bin/sh\nprintf '%s\n' 'SYNTHETIC " + command + " output'\n"
                 path.write_text(body, encoding="utf-8")
                 path.chmod(0o755)
             env = os.environ.copy()
@@ -118,11 +118,11 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             html_path = pathlib.Path(directory) / "report.html"
             json_path = pathlib.Path(directory) / "report.json"
             source.write_text(
-                "Host: sample.example.invalid\\n"
-                "== SSH Configuration\\n"
-                "permitrootlogin yes\\npasswordauthentication yes\\npermitemptypasswords yes\\n"
-                "== Firewall Status\\nStatus: inactive\\n"
-                "== Disk Encryption\\n/dev/sda1 ext4 /\\n",
+                "Host: sample.example.invalid\n"
+                "== SSH Configuration\n"
+                "permitrootlogin yes\npasswordauthentication yes\npermitemptypasswords yes\n"
+                "== Firewall Status\nStatus: inactive\n"
+                "== Disk Encryption\n/dev/sda1 ext4 /\n",
                 encoding="utf-8",
             )
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
@@ -146,10 +146,10 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 html_path = root / f"report{index}.html"
                 json_path = root / f"report{index}.json"
                 source.write_text(
-                    f"Host: {host}\\n== SSH Configuration\\npermitrootlogin no\\n"
-                    "passwordauthentication no\\npermitemptypasswords no\\n"
-                    "== Firewall Status\\nStatus: active\\n"
-                    "== Disk Encryption\\ncrypto_LUKS\\n",
+                    f"Host: {host}\n== SSH Configuration\npermitrootlogin no\n"
+                    "passwordauthentication no\npermitemptypasswords no\n"
+                    "== Firewall Status\nStatus: active\n"
+                    "== Disk Encryption\ncrypto_LUKS\n",
                     encoding="utf-8",
                 )
                 subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
