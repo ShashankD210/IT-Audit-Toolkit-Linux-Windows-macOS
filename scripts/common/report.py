@@ -23,6 +23,25 @@ def _matching_evidence(text, pattern):
     return "\n".join(line.strip() for line in text.splitlines() if re.search(pattern, line, re.I))
 
 
+def _linux_firewall_evidence(text):
+    """Prefer explicit active service state, then an input-chain default policy."""
+    if re.search(r"(?im)^status:\\s*active\\b", text):
+        return "UFW status: active"
+    if re.search(r"(?im)^running\\s*$", text):
+        return "firewalld state: running"
+    nft = re.search(r"(?is)chain\\s+input\\s*\\{([^}]*)\\}", text)
+    if nft:
+        policy = re.search(r"(?i)policy\\s+(accept|drop|reject)\\b", nft.group(1))
+        if policy:
+            return "nftables input chain policy: " + policy.group(1)
+    iptables = re.search(r"(?im)^chain input \\(policy (accept|drop|reject)\\)", text)
+    if iptables:
+        return "iptables input chain policy: " + iptables.group(1)
+    if re.search(r"(?im)^status:\\s*inactive\\b", text):
+        return "UFW status: inactive"
+    return ""
+
+
 def analyze(platform, sections):
     """Evaluate a small, transparent baseline. Unknown evidence is not counted as a pass."""
     findings = []
@@ -66,13 +85,10 @@ def analyze(platform, sections):
 
     if platform.lower() == "linux":
         firewall_raw = _section_text(sections, "Firewall Status")
-        firewall = "\n".join(line for line in firewall_raw.splitlines()
-                             if re.search(r"(?m)status:\s*(active|inactive)|^running\s*$|table\s+(inet|ip)\s+\w+|^chain\s+", line))
+        firewall = _linux_firewall_evidence(firewall_raw)
         check("FW-01", "Host firewall is enabled", "Firewall", firewall,
-              lambda x: not (bool(re.search(r"status:\s*active", x)) or
-                             bool(re.search(r"(?m)^running\s*$", x)) or
-                             bool(re.search(r"table\s+(inet|ip)\s+\w+", x))),
-              "High", "Enable and configure the host firewall (for example, UFW, firewalld, or nftables) with an approved inbound policy.",
+              lambda x: bool(re.search(r"status:\\s*inactive|policy accept", x)),
+              "High", "Enable and configure the host firewall (for example, UFW, firewalld, nftables, or iptables) with an approved inbound policy.",
               "CIS-aligned network firewall baseline.")
         encryption_raw = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
         encryption = encryption_raw if re.search(r"(?m)^name\b.*\btype\b.*\bfstype\b", encryption_raw) else ""
