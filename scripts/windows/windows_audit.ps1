@@ -167,7 +167,7 @@ function Convert-ToJson() {
         report = "Windows IT Audit Report"
         generated = [DateTime]::UtcNow.ToString("o")
         host = $hostname
-        analysis = Get-PostureAnalysis
+        analysis = (Get-PostureAnalysis)
         sections = @($sectionEntries)
     }
     $json | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $jsonFile -Encoding utf8
