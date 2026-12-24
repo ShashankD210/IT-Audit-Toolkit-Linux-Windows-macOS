@@ -102,7 +102,7 @@ Each script:
 
 ## Security scoring and coverage
 
-The built-in scoring rules are a limited CIS-aligned starter baseline, not a complete CIS Benchmark implementation or certification. Unassessed checks are excluded from the score. Review [docs/SECURITY_SCORING.md](docs/SECURITY_SCORING.md) before using scores for audit or compliance decisions.
+The built-in scoring rules are a limited CIS-aligned starter baseline, not a complete CIS Benchmark implementation or certification. Unassessed checks are excluded from the score. Review [docs/SECURITY_SCORING.md](docs/SECURITY_SCORING.md) and the [local control inventory](docs/BASELINE_CONTROL_INVENTORY.md) before using scores for audit or compliance decisions.
 
 ## Report handling and privacy
 
