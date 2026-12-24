@@ -122,7 +122,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 "== SSH Configuration\n"
                 "permitrootlogin yes\npasswordauthentication yes\npermitemptypasswords yes\n"
                 "== Firewall Status\nStatus: inactive\n"
-                "== Disk Encryption\n{\\"blockdevices\\":[{\\"name\\":\\"cryptroot\\",\\"type\\":\\"crypt\\",\\"fstype\\":\\"ext4\\",\\"mountpoints\\":[\\"/\\"]}]}\n",
+                "== Disk Encryption\n{\"blockdevices\":[{\"name\":\"cryptroot\",\"type\":\"crypt\",\"fstype\":\"ext4\",\"mountpoints\":[\"/\"]}]}\n",
                 encoding="utf-8",
             )
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
@@ -172,7 +172,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 "== SSH Configuration\npermitrootlogin no\npasswordauthentication no\n"
                 "permitemptypasswords no\nx11forwarding no\n"
                 "== Firewall Status\nStatus: active\n"
-                "== Disk Encryption\n{\\"blockdevices\\":[{\\"name\\":\\"cryptroot\\",\\"type\\":\\"crypt\\",\\"fstype\\":\\"ext4\\",\\"mountpoints\\":[\\"/\\"]}]}\n",
+                "== Disk Encryption\n{\"blockdevices\":[{\"name\":\"cryptroot\",\"type\":\"crypt\",\"fstype\":\"ext4\",\"mountpoints\":[\"/\"]}]}\n",
                 {"LINUX-KRN-01", "LINUX-NET-01"},
             ),
             "macOS": (
@@ -230,9 +230,9 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             root = pathlib.Path(directory)
             source, html_path, json_path = root / "input.txt", root / "report.html", root / "report.json"
             source.write_text(
-                "Host: rdp-disabled.example.invalid\\n"
-                "== Local Group Policy — Key Security Settings\\n"
-                "RDP Disabled (1=yes): 1\\nNLA Required (1=yes): 0\\n",
+                "Host: rdp-disabled.example.invalid\n"
+                "== Local Group Policy — Key Security Settings\n"
+                "RDP Disabled (1=yes): 1\nNLA Required (1=yes): 0\n",
                 encoding="utf-8",
             )
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Windows"], check=True)
