@@ -8,6 +8,9 @@
 
 set -uo pipefail
 
+# Audit output can contain sensitive host and account data; default to owner-only files.
+umask 077
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPORT_HELPER="${SCRIPT_DIR}/../common/report.py"
 if ! command -v python3 >/dev/null 2>&1; then
