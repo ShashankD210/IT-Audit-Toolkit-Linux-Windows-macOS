@@ -83,7 +83,7 @@ function Get-PostureAnalysis() {
         }
     }
     $firewall = ($script:sectionData["Firewall Status"] -join "`n")
-    if (-not [string]::IsNullOrWhiteSpace($firewall)) {
+    if ($firewall -match 'Enabled\s*:\s*(True|False)') {
         $enabledProfiles = ([regex]::Matches($firewall, 'Enabled\s*:\s*True')).Count
         if ($enabledProfiles -lt 3) {
             $findings += [ordered]@{ id = 'WIN-FW-01'; title = 'Enable all Windows Firewall profiles'; area = 'Firewall'; severity = 'High'; status = 'fail'; evidence = $firewall; recommendation = 'Enable Domain, Private, and Public firewall profiles and review inbound rules.'; reference = 'CIS Windows benchmark family; verify the applicable release.' }
@@ -93,7 +93,7 @@ function Get-PostureAnalysis() {
         }
     }
     $bitlocker = ($script:sectionData["Disk Encryption (BitLocker)"] -join "`n")
-    if (-not [string]::IsNullOrWhiteSpace($bitlocker)) {
+    if ($bitlocker -match 'ProtectionStatus\s*:\s*(On|Off)') {
         if ($bitlocker -notmatch 'ProtectionStatus\s*:\s*On' -or $bitlocker -match 'ProtectionStatus\s*:\s*Off') {
             $findings += [ordered]@{ id = 'WIN-ENC-01'; title = 'Enable BitLocker protection'; area = 'Encryption'; severity = 'High'; status = 'fail'; evidence = $bitlocker; recommendation = 'Enable BitLocker on eligible fixed volumes and escrow recovery keys using the approved process.'; reference = 'CIS Windows benchmark family; verify the applicable release.' }
             $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'fail' }
@@ -143,7 +143,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f6;padding:.75re
 <p>Generated: $(& $encode (Get-Date -Format o))</p><p>Host: $(& $encode $hostname)</p>
 "@
     $analysis = Get-PostureAnalysis
-    $findingHtml = "<h2>Baseline score: $($analysis.score)%</h2>"
+    $scoreText = if ($null -eq $analysis.score) { 'Not enough evidence' } else { "$($analysis.score)%" }
+    $findingHtml = "<h2>Baseline score: $scoreText</h2>"
     foreach ($finding in $analysis.findings) { $findingHtml += "<section class='section'><h3>$(& $encode $finding.severity) - $(& $encode $finding.title)</h3><p>$(& $encode $finding.recommendation)</p><pre>$(& $encode $finding.evidence)</pre></section>" }
     $template += $findingHtml
     $content = Get-Content -LiteralPath $txtFile | ForEach-Object {
