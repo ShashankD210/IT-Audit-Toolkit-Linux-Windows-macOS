@@ -45,9 +45,9 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             self.skipTest("Bash is not available on this runner")
         script = ROOT / script_relative
         commands = (
-            "date hostname id cat uname uptime lscpu free df awk grep ls systemctl find "
+            "date hostname id cat uname uptime lscpu free df awk grep ls systemctl find lsblk "
             "last lastb sysctl ss ip ifconfig netstat apt dnf yum ufw firewall-cmd iptables "
-            "sw_vers system_profiler softwareupdate dscl fdesetup spctl csrutil lsof "
+            "sw_vers system_profiler softwareupdate dscl fdesetup spctl csrutil lsof plutil sfltool systemextensionsctl "
             "osascript launchctl crontab log tmutil"
         ).split()
         with tempfile.TemporaryDirectory() as directory:
@@ -122,7 +122,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 "== SSH Configuration\n"
                 "permitrootlogin yes\npasswordauthentication yes\npermitemptypasswords yes\n"
                 "== Firewall Status\nStatus: inactive\n"
-                "== Disk Encryption\n/dev/sda1 ext4 /\n",
+                "== Disk Encryption\n{\\"blockdevices\\":[{\\"name\\":\\"cryptroot\\",\\"type\\":\\"crypt\\",\\"fstype\\":\\"ext4\\",\\"mountpoints\\":[\\"/\\"]}]}\n",
                 encoding="utf-8",
             )
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
@@ -172,7 +172,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 "== SSH Configuration\npermitrootlogin no\npasswordauthentication no\n"
                 "permitemptypasswords no\nx11forwarding no\n"
                 "== Firewall Status\nStatus: active\n"
-                "== Disk Encryption\nNAME TYPE FSTYPE\ncryptroot crypt crypto_LUKS\n",
+                "== Disk Encryption\n{\\"blockdevices\\":[{\\"name\\":\\"cryptroot\\",\\"type\\":\\"crypt\\",\\"fstype\\":\\"ext4\\",\\"mountpoints\\":[\\"/\\"]}]}\n",
                 {"LINUX-KRN-01", "LINUX-NET-01"},
             ),
             "macOS": (
@@ -188,11 +188,11 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 "Host: win-baseline.example.invalid\n"
                 "== SSH Configuration\nPermitRootLogin no\nPasswordAuthentication no\n"
                 "PermitEmptyPasswords no\nX11Forwarding no\n"
-                "== Firewall Status\nDomain Enabled: True\nPrivate Enabled: True\nPublic Enabled: True\n"
+                "== Firewall Status\nDomain Enabled: True; DefaultInboundAction: Block\nPrivate Enabled: True; DefaultInboundAction: Block\nPublic Enabled: True; DefaultInboundAction: Block\n"
                 "== Disk Encryption (BitLocker)\nProtectionStatus : On\n"
                 "== Antivirus / Defender Status\nRealTimeProtectionEnabled : False\n"
-                "== Local Group Policy — Key Security Settings\nRDP Disabled (1=yes): 0\nUAC Enabled (1=yes): 0\nSMBv1 Feature State: Enabled\n",
-                {"WIN-DEF-01", "WIN-UAC-01", "WIN-SMB-01", "WIN-RDP-01"},
+                "== Local Group Policy — Key Security Settings\nRDP Disabled (1=yes): 0\nNLA Required (1=yes): 0\nUAC Enabled (1=yes): 0\nSMBv1 Feature State: Enabled\n",
+                {"WIN-DEF-01", "WIN-UAC-01", "WIN-SMB-01", "WIN-RDP-01", "WIN-RDP-02", "WIN-FW-02"},
             ),
         }
         for platform, (report_text, expected_failures) in cases.items():
@@ -208,6 +208,22 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 self.assertTrue(expected_failures.issubset(failed), (platform, failed))
                 self.assertEqual(analysis["assessed_checks"], analysis["passed_checks"] + analysis["failed_checks"])
                 self.assertEqual(analysis["coverage_percent"], round(analysis["assessed_checks"] / len(analysis["checks"]) * 100))
+
+    def test_linux_encryption_requires_every_mounted_block_volume(self):
+        cases = [
+            ('{"blockdevices":[{"name":"cryptroot","type":"crypt","fstype":"ext4","mountpoints":["/"]}]}', "pass"),
+            ('{"blockdevices":[{"name":"cryptroot","type":"crypt","fstype":"ext4","mountpoints":["/"]},{"name":"sdb1","type":"part","fstype":"xfs","mountpoints":["/data"]}]}', "fail"),
+            ('lsblk unavailable', "not_assessed"),
+        ]
+        for block_json, expected in cases:
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as directory:
+                root = pathlib.Path(directory)
+                source, html_path, json_path = root / "input.txt", root / "report.html", root / "report.json"
+                source.write_text("Host: storage.example.invalid\\n== Disk Encryption\\n" + block_json + "\\n", encoding="utf-8")
+                subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
+                analysis = json.loads(json_path.read_text(encoding="utf-8"))["analysis"]
+                control = next(item for item in analysis["checks"] if item["id"] == "ENC-01")
+                self.assertEqual(control["status"], expected)
 
     def test_fleet_aggregator_accepts_legacy_windows_report(self):
         with tempfile.TemporaryDirectory() as directory:
