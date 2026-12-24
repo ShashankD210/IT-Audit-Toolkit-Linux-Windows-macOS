@@ -219,7 +219,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             with self.subTest(expected=expected), tempfile.TemporaryDirectory() as directory:
                 root = pathlib.Path(directory)
                 source, html_path, json_path = root / "input.txt", root / "report.html", root / "report.json"
-                source.write_text("Host: storage.example.invalid\\n== Disk Encryption\\n" + block_json + "\\n", encoding="utf-8")
+                source.write_text("Host: storage.example.invalid\n== Disk Encryption\n" + block_json + "\n", encoding="utf-8")
                 subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
                 analysis = json.loads(json_path.read_text(encoding="utf-8"))["analysis"]
                 control = next(item for item in analysis["checks"] if item["id"] == "ENC-01")
