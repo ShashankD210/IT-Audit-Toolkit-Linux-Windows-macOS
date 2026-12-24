@@ -54,7 +54,7 @@ def analyze(platform, sections):
     if platform.lower() == "linux":
         firewall_raw = _section_text(sections, "Firewall Status")
         firewall = "\n".join(line for line in firewall_raw.splitlines()
-                             if re.search(r"status:\s*(active|inactive)|(?m)^running\s*$|table\s+(inet|ip)\s+\w+|^chain\s+", line))
+                             if re.search(r"(?m)status:\s*(active|inactive)|^running\s*$|table\s+(inet|ip)\s+\w+|^chain\s+", line))
         check("FW-01", "Host firewall is enabled", "Firewall", firewall,
               lambda x: not (bool(re.search(r"status:\s*active", x)) or
                              bool(re.search(r"(?m)^running\s*$", x)) or
