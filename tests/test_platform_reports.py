@@ -209,6 +209,23 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 self.assertEqual(analysis["assessed_checks"], analysis["passed_checks"] + analysis["failed_checks"])
                 self.assertEqual(analysis["coverage_percent"], round(analysis["assessed_checks"] / len(analysis["checks"]) * 100))
 
+    def test_fleet_aggregator_accepts_legacy_windows_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            legacy = root / "legacy-windows.json"
+            legacy.write_text(
+                json.dumps({"host": "legacy.example.invalid", "platform": "Windows", "sections": []}),
+                encoding="utf-8",
+            )
+            output = root / "fleet.json"
+            aggregator = ROOT / "scripts" / "common" / "aggregate_reports.py"
+            subprocess.run([sys.executable, str(aggregator), "--output", str(output), str(legacy)], check=True)
+            fleet = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(fleet["endpoint_count"], 1)
+            self.assertEqual(fleet["scored_endpoint_count"], 0)
+            self.assertIsNone(fleet["average_score"])
+            self.assertEqual(fleet["coverage_percent"], 0)
+
     def test_multi_endpoint_aggregation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
@@ -230,9 +247,14 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             aggregator = ROOT / "scripts" / "common" / "aggregate_reports.py"
             subprocess.run([sys.executable, str(aggregator), "--output", str(output), *reports], check=True)
             fleet = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(fleet["schema_version"], "1.1")
             self.assertEqual(fleet["endpoint_count"], 2)
             self.assertEqual({item["host"] for item in fleet["endpoints"]}, {"one.example.invalid", "two.example.invalid"})
             self.assertEqual(fleet["average_score"], 100.0)
+            self.assertEqual(fleet["coverage_percent"], 100)
+            self.assertNotIn(str(root), output.read_text(encoding="utf-8"))
+            if os.name == "posix":
+                self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o600)
 
 
 if __name__ == "__main__":
