@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
 permissions:
   contents: read
 jobs:
@@ -54,13 +56,16 @@ jobs:
           $json = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.json') -Raw | ConvertFrom-Json
           if ($json.host -ne 'synthetic-host.example.invalid') { throw 'Unexpected synthetic host value.' }
           if ($json.sections -isnot [array]) { throw 'Legacy sections array shape was not preserved.' }
-          if ($json.sections.Count -ne 2) { throw 'Expected two synthetic report sections.' }
+          if ($json.sections.Count -ne 6) { throw 'Expected six synthetic report sections.' }
           if ($null -eq $json.analysis) { throw 'Windows posture analysis is missing.' }
           if ($json.analysis.framework -notmatch 'not a CIS certification') { throw 'CIS baseline disclaimer is missing.' }
+          if ($json.analysis.coverage_percent -le 0) { throw 'Windows assessment coverage is missing.' }
+          $failedIds = @($json.analysis.findings | ForEach-Object { $_.id })
+          foreach ($expected in @('WIN-DEF-01','WIN-UAC-01','WIN-SMB-01')) { if ($failedIds -notcontains $expected) { throw "Expected synthetic Windows finding $expected was not generated." } }
           if ($json.sections[0].name -ne 'System Identification' -or $json.sections[0].data -notmatch 'Synthetic OS') { throw 'Legacy {name,data} entry shape or data was not preserved.' }
           $html = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.html') -Raw
           if ($html -notmatch '&lt;synthetic&gt;') { throw 'HTML output did not escape synthetic content.' }
-          if ($html -notmatch 'Baseline score') { throw 'HTML dashboard score is missing.' }
+          if ($html -notmatch 'Baseline score' -or $html -notmatch 'Assessment coverage' -or $html -notmatch 'Control assessment') { throw 'Windows HTML dashboard metrics are missing.' }
           Write-Host 'Windows synthetic report and JSON compatibility checks passed.'
 
   macos-smoke:
@@ -93,11 +98,11 @@ jobs:
           artifact-name: it-audit-toolkit-sbom
           output-file: it-audit-toolkit.spdx.json
       - name: Scan source and dependencies
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
-          scanners: vuln,misconfig
+          scanners: vuln,misconfig,secret
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
