@@ -338,11 +338,11 @@ Write-Run "Failed Logon Events (Event ID 4625, last 30)" {
 
 Write-Section "Local Group Policy — Key Security Settings"
 Write-Run "RDP disabled signal" {
-    $rdp = (Get-ItemProperty "HKLM:\System\\CurrentControlSet\\Control\\Terminal Server" -Name fDenyTSConnections).fDenyTSConnections
+    $rdp = (Get-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name fDenyTSConnections).fDenyTSConnections
     "RDP Disabled (1=yes): $rdp"
 }
 Write-Run "UAC enabled signal" {
-    $uac = (Get-ItemProperty "HKLM:\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -Name EnableLUA).EnableLUA
+    $uac = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name EnableLUA).EnableLUA
     "UAC Enabled (1=yes): $uac"
 }
 Write-Run "SMBv1 feature state" {
