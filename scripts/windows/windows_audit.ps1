@@ -138,6 +138,7 @@ function Get-PostureAnalysis() {
     $score = if ($assessed -gt 0) { [math]::Round(($passed / $assessed) * 100) } else { $null }
     return [ordered]@{
         framework = 'CIS-aligned starter baseline (heuristic; not a CIS certification)'
+        baseline_version = 'starter-2026.12'
         score = $score
         assessed_checks = $assessed
         passed_checks = $passed
@@ -208,7 +209,9 @@ function Convert-ToJson() {
         }
     }
     $json = [ordered]@{
+        schema_version = "2.1"
         report = "Windows IT Audit Report"
+        platform = "Windows"
         generated = [DateTime]::UtcNow.ToString("o")
         host = $hostname
         analysis = (Get-PostureAnalysis)
