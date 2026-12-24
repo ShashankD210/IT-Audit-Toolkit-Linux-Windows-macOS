@@ -159,6 +159,7 @@ def analyze(platform, sections):
     findings.sort(key=lambda item: order[item["severity"]])
     return {
         "framework": "CIS-aligned starter baseline (heuristic; not a CIS certification)",
+        "baseline_version": "starter-2026.12",
         "score": score,
         "assessed_checks": len(assessed),
         "passed_checks": passed,
