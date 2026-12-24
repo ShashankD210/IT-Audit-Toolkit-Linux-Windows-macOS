@@ -56,7 +56,7 @@ Use an elevated PowerShell window when possible. The execution-policy setting ap
 
 ## Output files
 
-Each collector writes TXT, HTML, and JSON reports to its current working directory. Filenames include the platform, hostname, and timestamp. The JSON output is intended for automation; the Windows `sections` field remains an array of objects with `name` and `data` properties for backward compatibility.
+Each collector writes TXT, HTML, and JSON reports to its current working directory. Filenames include the platform, hostname, and timestamp. On Linux and macOS, the collectors set a restrictive `umask 077` before creating reports, so new files are owner-readable and owner-writable only (mode `0600` on typical POSIX filesystems). The JSON output is intended for automation; the Windows `sections` field remains an array of objects with `name` and `data` properties for backward compatibility.
 
 Treat every generated report as sensitive operational data. Reports can contain hostnames, usernames, IP addresses, installed software, services, scheduled tasks, and authentication-event metadata. Store them with restricted access, redact before sharing, and do not commit reports from real machines to the public repository. Synthetic examples are provided in `examples/`.
 
