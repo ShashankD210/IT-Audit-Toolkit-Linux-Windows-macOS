@@ -17,13 +17,16 @@ Checks with missing or ambiguous evidence are marked `not_assessed` and excluded
 - This is not a complete CIS Benchmark assessment, CIS-CAT result, certification, or compliance attestation.
 - Rule coverage is intentionally limited and heuristic. A successful text match does not prove that every control is correctly configured.
 - Linux/macOS SSH evaluation prefers `sshd -T` effective settings when available and falls back to visible configuration directives.
-- Linux checks include SSH directives, firewall evidence, block-device encryption signals, ASLR (`kernel.randomize_va_space`), and reverse-path filtering (`net.ipv4.conf.all.rp_filter`). Validate all relevant physical and logical volumes independently.
+- Linux checks include SSH directives, firewall evidence, mounted block-volume encryption ancestry from `lsblk` JSON, ASLR (`kernel.randomize_va_space`), and reverse-path filtering (`net.ipv4.conf.all.rp_filter`). Encryption is failed if any mounted block-backed filesystem reported by `lsblk` lacks a crypt ancestor; unavailable or incomplete block-device evidence remains unassessed.
 - macOS adds Gatekeeper assessment and System Integrity Protection checks; Windows adds Defender real-time protection, UAC, and SMBv1 checks to its firewall, OpenSSH, and BitLocker checks.
 - Firewall and encryption checks can be incomplete on hosts where commands are unavailable or privileges are restricted. The report exposes assessment coverage and per-control `not_assessed` statuses; missing evidence is not treated as a pass.
-- Windows checks use explicit command output for OpenSSH directives, Firewall profiles, BitLocker protection, Defender real-time protection, UAC, SMBv1, and the RDP enablement registry signal. An enabled RDP service is flagged for review; the check does not evaluate Network Level Authentication, firewall scope, RD Gateway, or compensating controls. This does not replace full Group Policy or effective OpenSSH configuration evaluation.
+- Windows checks use effective ActiveStore firewall profiles and list enabled inbound allow rules with address/port filters for human review. They assess profile enablement, default inbound Block policy, BitLocker protection, Defender real-time protection, UAC, SMBv1, RDP exposure, and NLA. Firewall allow-rule inventory is not an automated judgement of business necessity; review remote-address and port scope. Registry NLA evidence is not a full evaluation of every Group Policy/MDM source.
+- macOS persistence collection includes launchd plist metadata, disabled launchd overrides, background task/login item records where available, system extensions, and privileged helper locations. It is inventory only, not a malware verdict.
 - Severity is a triage aid, not a substitute for business impact, exploitability, asset criticality, or compensating controls.
 
 ## Benchmark alignment
+
+See [CIS Benchmark mapping](CIS_BENCHMARK_MAPPING.md) for the named benchmark releases, profiles, verified recommendation references, and intentionally unmapped local controls. Do not infer a mapping where the crosswalk shows no verified one-to-one recommendation.
 
 Before using the results for audit evidence, select the exact CIS Benchmark for the OS edition and release, map each local rule to its current recommendation identifier, verify the evidence collection and expected state, and obtain security-owner approval for exceptions. Do not describe the current score as a CIS score in external compliance reporting.
 
