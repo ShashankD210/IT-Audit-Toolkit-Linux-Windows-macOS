@@ -31,9 +31,10 @@ def analyze(platform, sections):
         else:
             checks.append({"id": rule, "title": title, "status": "pass", "reference": reference})
 
-    ssh = _section_text(sections, "SSH Configuration", "SSH Server Configuration")
+    ssh_raw = _section_text(sections, "SSH Configuration", "SSH Server Configuration")
+    ssh = "\n".join(line for line in ssh_raw.splitlines() if re.match(r"\s*(permitrootlogin|passwordauthentication|permitemptypasswords|x11forwarding)\s+", line))
     check("SSH-01", "Disable SSH root login", "SSH", ssh,
-          lambda x: bool(re.search(r"permitrootlogin\s+(yes|without-password)", x)),
+          lambda x: bool(re.search(r"permitrootlogin\s+yes", x)),
           "High", "Set PermitRootLogin no in the effective sshd configuration, then validate and reload sshd.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
     check("SSH-02", "Disable SSH password authentication", "SSH", ssh,
@@ -45,26 +46,38 @@ def analyze(platform, sections):
           "Critical", "Set PermitEmptyPasswords no and review account authentication policy.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
 
+    check("SSH-04", "Disable SSH X11 forwarding", "SSH", ssh,
+          lambda x: bool(re.search(r"x11forwarding\s+yes", x)),
+          "Low", "Set X11Forwarding no unless an approved use case requires it.",
+          "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
+
     if platform.lower() == "linux":
-        firewall = _section_text(sections, "Firewall Status")
+        firewall_raw = _section_text(sections, "Firewall Status")
+        firewall = "\n".join(line for line in firewall_raw.splitlines()
+                             if re.search(r"(?m)status:\s*(active|inactive)|^running\s*$|table\s+(inet|ip)\s+\w+|^chain\s+", line))
         check("FW-01", "Host firewall is enabled", "Firewall", firewall,
-              lambda x: bool(re.search(r"(status:\s*inactive|not running|inactive|firewall is not active)", x))
-              and not bool(re.search(r"(status:\s*active|running|enabled)", x)),
+              lambda x: not (bool(re.search(r"status:\s*active", x)) or
+                             bool(re.search(r"(?m)^running\s*$", x)) or
+                             bool(re.search(r"table\s+(inet|ip)\s+\w+", x))),
               "High", "Enable and configure the host firewall (for example, UFW, firewalld, or nftables) with an approved inbound policy.",
               "CIS-aligned network firewall baseline.")
-        encryption = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
+        encryption_raw = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
+        encryption = encryption_raw if re.search(r"(?m)^name\b.*\btype\b.*\bfstype\b", encryption_raw) else ""
         check("ENC-01", "System storage encryption is evidenced", "Encryption", encryption,
               lambda x: "crypto_luks" not in x and "crypt" not in x and "encrypted" not in x,
               "High", "Verify full-disk or volume encryption (for example, LUKS) and document the approved key-management process.",
               "CIS-aligned storage protection baseline.")
     elif platform.lower() == "macos":
-        firewall = _section_text(sections, "Firewall Status")
+        firewall_raw = _section_text(sections, "Firewall Status")
+        firewall = "\n".join(line for line in firewall_raw.splitlines()
+                             if re.search(r"firewall is (enabled|disabled)|state\s*=\s*[01]\b", line))
         check("FW-01", "Application firewall is enabled", "Firewall", firewall,
-              lambda x: bool(re.search(r"(state\s+is\s+disabled|disabled|off\b|0\s*$)", x))
-              and not bool(re.search(r"(state\s+is\s+enabled|enabled|on\b)", x)),
+              lambda x: not (bool(re.search(r"state\s+is\s+enabled|firewall is enabled", x)) or
+                             bool(re.search(r"state\s*=\s*1\b", x))),
               "High", "Enable the macOS Application Firewall and review its inbound connection policy.",
               "CIS macOS benchmark family; confirm the benchmark release for the installed macOS version.")
-        encryption = _section_text(sections, "FileVault (Disk Encryption) Status")
+        encryption_raw = _section_text(sections, "FileVault (Disk Encryption) Status")
+        encryption = encryption_raw if re.search(r"filevault is (on|off)", encryption_raw) else ""
         check("ENC-01", "FileVault is enabled", "Encryption", encryption,
               lambda x: "filevault is on" not in x and "filevault is enabled" not in x,
               "High", "Enable FileVault and escrow recovery keys using the organization's approved process.",
@@ -73,13 +86,13 @@ def analyze(platform, sections):
         firewall = _section_text(sections, "Firewall Status")
         check("FW-01", "Windows Firewall profiles are enabled", "Firewall", firewall,
               lambda x: bool(re.search(r"enabled\s*[:=]\s*false", x)) or
-                        (bool(re.search(r"enabled\s*[:=]\s*true", x)) is False),
+                        len(re.findall(r"enabled\s*[:=]\s*true", x)) < 3,
               "High", "Enable Domain, Private, and Public Windows Firewall profiles and apply approved inbound rules.",
               "CIS Windows benchmark family; confirm the benchmark release for the installed Windows version.")
         encryption = _section_text(sections, "Disk Encryption (BitLocker)")
         check("ENC-01", "BitLocker protection is enabled", "Encryption", encryption,
               lambda x: "protectionstatus" not in x or
-                        bool(re.search(r"protectionstatus\s*[:=]\s*(off|0)", x)),
+                        not bool(re.search(r"protectionstatus\s*[:=]\s*(on|1)", x)),
               "High", "Enable BitLocker on eligible fixed volumes and escrow recovery keys in an approved directory.",
               "CIS Windows benchmark family; confirm the benchmark release for the installed Windows version.")
 
@@ -129,7 +142,11 @@ def render_html(payload, output_path):
     for item in analysis["findings"]:
         parts.append("<section class=\"card " + item["severity"] + "\"><h3>" + html.escape(item["severity"] + " · " + item["title"]) + "</h3><p>" + html.escape(item["recommendation"]) + "</p><p><small>" + html.escape(item["id"] + " · " + item["reference"]) + "</small></p><pre>" + html.escape(item["evidence"]) + "</pre></section>")
     parts.append("<h2>Collected sections</h2>")
-    for name, data in payload["sections"].items() if isinstance(payload["sections"], dict) else [(item["name"], item["data"]) for item in payload["sections"]]:
+    if isinstance(payload["sections"], dict):
+        section_items = payload["sections"].items()
+    else:
+        section_items = ((item["name"], item["data"]) for item in payload["sections"])
+    for name, data in section_items:
         parts.append("<section class=\"section\"><h3>" + html.escape(name) + "</h3><pre>" + html.escape(str(data)) + "</pre></section>")
     parts.append("</main></body></html>")
     pathlib.Path(output_path).write_text("\n".join(parts) + "\n", encoding="utf-8")
