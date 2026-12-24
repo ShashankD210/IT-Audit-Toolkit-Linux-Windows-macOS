@@ -23,7 +23,7 @@ jobs:
       - name: Validate Bash syntax
         run: |
           bash -n scripts/linux/linux_audit.sh
-          bash -n scripts/macos/macos_audit.sh
+          /bin/bash -n scripts/macos/macos_audit.sh
       - name: ShellCheck
         run: shellcheck -S error scripts/linux/linux_audit.sh scripts/macos/macos_audit.sh
       - name: Test synthetic Linux and macOS report pipelines
@@ -85,10 +85,6 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Bash 4+
-        run: |
-          brew install bash
-          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
