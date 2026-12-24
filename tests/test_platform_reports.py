@@ -188,7 +188,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 "Host: win-baseline.example.invalid\n"
                 "== SSH Configuration\nPermitRootLogin no\nPasswordAuthentication no\n"
                 "PermitEmptyPasswords no\nX11Forwarding no\n"
-                "== Firewall Status\nDomain Enabled: True; DefaultInboundAction: Block\nPrivate Enabled: True; DefaultInboundAction: Block\nPublic Enabled: True; DefaultInboundAction: Block\n"
+                "== Firewall Status\nDomain Enabled: True; DefaultInboundAction: Allow\nPrivate Enabled: True; DefaultInboundAction: Block\nPublic Enabled: True; DefaultInboundAction: Block\n"
                 "== Disk Encryption (BitLocker)\nProtectionStatus : On\n"
                 "== Antivirus / Defender Status\nRealTimeProtectionEnabled : False\n"
                 "== Local Group Policy — Key Security Settings\nRDP Disabled (1=yes): 0\nNLA Required (1=yes): 0\nUAC Enabled (1=yes): 0\nSMBv1 Feature State: Enabled\n",
