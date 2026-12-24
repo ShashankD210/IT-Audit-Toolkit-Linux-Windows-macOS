@@ -46,6 +46,8 @@ jobs:
           $scriptText = Get-Content -LiteralPath $path -Raw
           if (-not $scriptText.Contains('HKLM:\System\CurrentControlSet\Control\Terminal Server')) { throw 'RDP registry probe path is missing or malformed.' }
           if (-not $scriptText.Contains('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System')) { throw 'UAC registry probe path is missing or malformed.' }
+          if (-not $scriptText.Contains('HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services')) { throw 'NLA policy registry path is missing or malformed.' }
+          if (-not $scriptText.Contains('Get-NetFirewallProfile -PolicyStore ActiveStore')) { throw 'Effective firewall profile policy is not being queried.' }
           if ($scriptText.Contains('HKLM:\\System\\') -or $scriptText.Contains('HKLM:\\SOFTWARE\\')) { throw 'Registry paths contain doubled separators.' }
           $findings = Invoke-ScriptAnalyzer -Path $path -Severity Error
           if ($findings) { $findings | Format-List | Out-String | Write-Error; exit 1 }
@@ -72,7 +74,7 @@ jobs:
           if ($json.analysis.framework -notmatch 'not a CIS certification') { throw 'CIS baseline disclaimer is missing.' }
           if ($json.analysis.coverage_percent -le 0) { throw 'Windows assessment coverage is missing.' }
           $failedIds = @($json.analysis.findings | ForEach-Object { $_.id })
-          foreach ($expected in @('WIN-DEF-01','WIN-UAC-01','WIN-SMB-01','WIN-RDP-01')) { if ($failedIds -notcontains $expected) { throw "Expected synthetic Windows finding $expected was not generated." } }
+          foreach ($expected in @('WIN-DEF-01','WIN-UAC-01','WIN-SMB-01','WIN-RDP-01','WIN-RDP-02','WIN-FW-02')) { if ($failedIds -notcontains $expected) { throw "Expected synthetic Windows finding $expected was not generated." } }
           if ($json.sections[0].name -ne 'System Identification' -or $json.sections[0].data -notmatch 'Synthetic OS') { throw 'Legacy {name,data} entry shape or data was not preserved.' }
           $html = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.html') -Raw
           if ($html -notmatch '&lt;synthetic&gt;') { throw 'HTML output did not escape synthetic content.' }
@@ -94,6 +96,8 @@ jobs:
         run: |
           bash -n scripts/linux/linux_audit.sh
           bash -n scripts/macos/macos_audit.sh
+      - name: Test native macOS security command availability and read-only probes
+        run: bash tests/macos_native_smoke.sh
       - name: Test synthetic report pipelines and fleet aggregation
         run: python -m unittest discover -s tests -v
 

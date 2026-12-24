@@ -88,9 +88,9 @@ Each script:
 - Firewall status
 - Installed software inventory
 - Startup/persistence items (cron, launchd, scheduled tasks, services, autoruns)
-- Disk usage and encryption status (FileVault / BitLocker where checkable)
+- Disk usage and encryption status (mounted Linux block-volume ancestry, FileVault / BitLocker where checkable)
 - Recent/failed login activity
-- Risky configuration flags (e.g., SSH root login, SUID binaries, Defender status, Gatekeeper/SIP, UAC, SMBv1, RDP exposure, and selected kernel hardening signals)
+- Risky configuration flags (e.g., SSH root login, SUID binaries, Defender status, Gatekeeper/SIP, UAC, SMBv1, RDP/NLA exposure, effective Windows Firewall profile policy, and selected kernel hardening signals)
 
 ### Suggested audit workflow
 1. Run the relevant script on each target machine → securely collect the JSON reports centrally.
@@ -99,6 +99,10 @@ Each script:
 4. Run **OpenSCAP** against a CIS or STIG profile if you need a formal compliance report.
 5. For fleets, deploy **osquery** (optionally fed into **Wazuh**) for continuous, queryable visibility instead of one-off scans.
 6. Run **Nmap** from an external vantage point to confirm the network-facing attack surface matches what the host-level scan reported.
+
+## CIS benchmark mapping
+
+See [docs/CIS_BENCHMARK_MAPPING.md](docs/CIS_BENCHMARK_MAPPING.md) for the versioned benchmark/profile crosswalk. It records exact recommendation IDs only where the benchmark release and profile were verified; other local checks remain explicitly unmapped rather than receiving guessed IDs.
 
 ## Security scoring and coverage
 

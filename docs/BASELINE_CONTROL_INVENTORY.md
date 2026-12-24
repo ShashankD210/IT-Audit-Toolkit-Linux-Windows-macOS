@@ -1,6 +1,6 @@
 # Local baseline control inventory
 
-This file lists the toolkit's local rule identifiers. These identifiers are **not CIS recommendation IDs**. The toolkit does not claim a benchmark mapping until a maintainer validates each rule against the exact CIS Benchmark release, platform edition, and applicable profile.
+This file lists the toolkit's local rule identifiers. These identifiers are **not CIS recommendation IDs**. A versioned crosswalk is maintained in [CIS_BENCHMARK_MAPPING.md](CIS_BENCHMARK_MAPPING.md); it distinguishes verified recommendation references from controls without a defensible one-to-one mapping. The toolkit does not claim CIS certification.
 
 | Local rule ID | Platform | Evidence collected | Severity if failed | Important limitation |
 |---|---|---|---|---|
@@ -14,18 +14,21 @@ This file lists the toolkit's local rule identifiers. These identifiers are **no
 | WIN-SSH-04 | Windows | X11Forwarding directive | Low | Does not evaluate all included files or effective server configuration. |
 | FW-01 | Linux | UFW active status, firewalld running state, nftables evidence | High | Does not fully evaluate rule quality, interface scope, or default policy across firewall engines. |
 | FW-01 | macOS | Application Firewall global state | High | Does not assess every per-application exception. |
-| WIN-FW-01 | Windows | Domain, Private, and Public profile enabled states | High | Does not assess every inbound/outbound rule or profile policy source. |
-| ENC-01 | Linux | lsblk filesystem/type evidence | High | Presence of a crypto mapping is only a signal; not proof all data volumes are encrypted. |
+| WIN-FW-01 | Windows | Effective ActiveStore Domain, Private, and Public profile enabled states | High | Does not assess every rule's business justification or all policy provenance. |
+| WIN-FW-02 | Windows | Effective ActiveStore default inbound action for all three profiles | High | Does not determine whether every explicit allow rule is appropriate; review the accompanying allow-rule inventory. |
+| ENC-01 | Linux | lsblk JSON block-device ancestry and mountpoints | High | Assesses mounted block-backed filesystems visible to lsblk; does not assess network/pseudo filesystems, unmounted media, key escrow, or encryption quality. |
 | ENC-01 | macOS | FileVault status | High | Does not assess escrow, recovery-key custody, or every external volume. |
 | WIN-ENC-01 | Windows | BitLocker protection state | High | Does not validate recovery-key escrow or every removable/data volume. |
 | LINUX-KRN-01 | Linux | kernel.randomize_va_space | Medium | A single sysctl value does not validate all kernel hardening settings. |
 | LINUX-NET-01 | Linux | net.ipv4.conf.all.rp_filter | Medium | Routing appliances and asymmetric routes may require a different approved mode. |
 | MACOS-GK-01 | macOS | Gatekeeper assessment status | High | Does not assess notarization policy exceptions or MDM enforcement. |
 | MACOS-SIP-01 | macOS | System Integrity Protection status | High | Does not inspect every platform security feature. |
+| MACOS-PERSIST-01 | macOS | LaunchAgent/LaunchDaemon plists, launchctl disabled overrides, background task database, system extensions, privileged helper paths | Informational | Inventory only; does not determine maliciousness, verify signatures, or inspect every user-scoped persistence location. |
 | WIN-DEF-01 | Windows | Microsoft Defender real-time protection | Critical | Third-party endpoint protection requires separate approved evidence and is not auto-detected as equivalent. |
 | WIN-UAC-01 | Windows | EnableLUA registry signal | High | Does not validate every UAC prompt/elevation policy. |
 | WIN-SMB-01 | Windows | SMBv1 optional-feature state | High | Does not inspect SMB signing, SMB encryption, or server/client policy in depth. |
-| WIN-RDP-01 | Windows | fDenyTSConnections registry value | High | Flags enabled RDP for review; does not evaluate Network Level Authentication, firewall scope, RD Gateway, or compensating controls. |
+| WIN-RDP-01 | Windows | fDenyTSConnections registry value | High | Flags enabled RDP for review; does not evaluate firewall scope, RD Gateway, or compensating controls. |
+| WIN-RDP-02 | Windows | NLA UserAuthentication policy value, falling back to listener value | High | If RDP is disabled, NLA is not applicable; does not validate RD Gateway or third-party authentication interactions. |
 
 ## Scoring and coverage
 
