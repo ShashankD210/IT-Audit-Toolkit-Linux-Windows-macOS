@@ -73,7 +73,7 @@ function Get-PostureAnalysis() {
         @{ id = 'WIN-SSH-04'; pattern = '(?im)^\s*X11Forwarding\s+'; bad = '(?im)^\s*X11Forwarding\s+yes\b'; title = 'Disable SSH X11 forwarding'; severity = 'Low'; recommendation = 'Set X11Forwarding no unless an approved use case requires it.' }
     )
     foreach ($rule in $sshRules) {
-        $setting = [regex]::Match($ssh, ($rule.pattern + '\\S+'))
+        $setting = [regex]::Match($ssh, ($rule.pattern + '\S+'))
         if ($setting.Success) {
             if ([regex]::IsMatch($setting.Value, $rule.bad)) {
                 $findings += [ordered]@{ id = $rule.id; title = $rule.title; area = 'SSH'; severity = $rule.severity; status = 'fail'; evidence = $ssh; recommendation = $rule.recommendation; reference = 'CIS-aligned SSH baseline; verify the applicable benchmark release.' }
