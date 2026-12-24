@@ -67,7 +67,7 @@ function Get-PostureAnalysis() {
     $passed = 0
     $ssh = ($script:sectionData["SSH Configuration"] -join "`n")
     $sshRules = @(
-        @{ id = 'WIN-SSH-01'; pattern = '(?im)^\s*PermitRootLogin\s+'; bad = '(?im)^\s*PermitRootLogin\s+(yes|without-password)\b'; title = 'Disable SSH root login'; severity = 'High'; recommendation = 'Set PermitRootLogin no in the OpenSSH server configuration.' },
+        @{ id = 'WIN-SSH-01'; pattern = '(?im)^\s*PermitRootLogin\s+'; bad = '(?im)^\s*PermitRootLogin\s+yes\b'; title = 'Disable SSH root login'; severity = 'High'; recommendation = 'Set PermitRootLogin no in the OpenSSH server configuration.' },
         @{ id = 'WIN-SSH-02'; pattern = '(?im)^\s*PasswordAuthentication\s+'; bad = '(?im)^\s*PasswordAuthentication\s+yes\b'; title = 'Disable SSH password authentication'; severity = 'Medium'; recommendation = 'Prefer key-based authentication and set PasswordAuthentication no where operationally appropriate.' },
         @{ id = 'WIN-SSH-03'; pattern = '(?im)^\s*PermitEmptyPasswords\s+'; bad = '(?im)^\s*PermitEmptyPasswords\s+yes\b'; title = 'Disallow empty SSH passwords'; severity = 'Critical'; recommendation = 'Set PermitEmptyPasswords no.' },
         @{ id = 'WIN-SSH-04'; pattern = '(?im)^\s*X11Forwarding\s+'; bad = '(?im)^\s*X11Forwarding\s+yes\b'; title = 'Disable SSH X11 forwarding'; severity = 'Low'; recommendation = 'Set X11Forwarding no unless an approved use case requires it.' }
@@ -94,7 +94,7 @@ function Get-PostureAnalysis() {
     }
     $bitlocker = ($script:sectionData["Disk Encryption (BitLocker)"] -join "`n")
     if (-not [string]::IsNullOrWhiteSpace($bitlocker)) {
-        if ($bitlocker -notmatch 'ProtectionStatus\s*:\s*On') {
+        if ($bitlocker -notmatch 'ProtectionStatus\s*:\s*On' -or $bitlocker -match 'ProtectionStatus\s*:\s*Off') {
             $findings += [ordered]@{ id = 'WIN-ENC-01'; title = 'Enable BitLocker protection'; area = 'Encryption'; severity = 'High'; status = 'fail'; evidence = $bitlocker; recommendation = 'Enable BitLocker on eligible fixed volumes and escrow recovery keys using the approved process.'; reference = 'CIS Windows benchmark family; verify the applicable release.' }
             $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'fail' }
         } else {
