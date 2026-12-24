@@ -62,7 +62,7 @@ def analyze(platform, sections):
         firewall = _section_text(sections, "Firewall Status")
         check("FW-01", "Application firewall is enabled", "Firewall", firewall,
               lambda x: not (bool(re.search(r"state\s+is\s+enabled|firewall is enabled", x)) or
-                             bool(re.search(r"state\s*=\s*1\b", x)),
+                             bool(re.search(r"state\s*=\s*1\b", x))),
               "High", "Enable the macOS Application Firewall and review its inbound connection policy.",
               "CIS macOS benchmark family; confirm the benchmark release for the installed macOS version.")
         encryption = _section_text(sections, "FileVault (Disk Encryption) Status")
