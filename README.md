@@ -92,13 +92,18 @@ Each script:
 - Risky configuration flags (e.g., SSH root login, SUID binaries, Defender status)
 
 ### Suggested audit workflow
-1. Run the relevant script on each target machine → securely collect the JSON reports centrally.\n2. Combine endpoint JSON files with `python3 scripts/common/aggregate_reports.py --output fleet-summary.json host-a.json host-b.json` for fleet-level severity totals and average available score.
+1. Run the relevant script on each target machine → securely collect the JSON reports centrally.
+2. Combine endpoint JSON files with `python3 scripts/common/aggregate_reports.py --output fleet-summary.json host-a.json host-b.json` for fleet-level severity totals and average available score.
 3. Run **Lynis** (Linux/macOS) or **CIS-CAT Lite** (Windows) for a deeper compliance baseline.
 4. Run **OpenSCAP** against a CIS or STIG profile if you need a formal compliance report.
 4. For fleets, deploy **osquery** (optionally fed into **Wazuh**) for continuous, queryable visibility instead of one-off scans.
 6. Run **Nmap** from an external vantage point to confirm the network-facing attack surface matches what the host-level scan reported.
 
-## Security scoring and coverage\n\nThe built-in scoring rules are a limited CIS-aligned starter baseline, not a complete CIS Benchmark implementation or certification. Unassessed checks are excluded from the score. Review [docs/SECURITY_SCORING.md](docs/SECURITY_SCORING.md) before using scores for audit or compliance decisions.\n\n## Report handling and privacy
+## Security scoring and coverage
+
+The built-in scoring rules are a limited CIS-aligned starter baseline, not a complete CIS Benchmark implementation or certification. Unassessed checks are excluded from the score. Review [docs/SECURITY_SCORING.md](docs/SECURITY_SCORING.md) before using scores for audit or compliance decisions.
+
+## Report handling and privacy
 
 **Important:** TXT, HTML, and JSON reports may expose hostnames, usernames, IP addresses,
 installed software, listening services, scheduled tasks, and authentication-event metadata.
