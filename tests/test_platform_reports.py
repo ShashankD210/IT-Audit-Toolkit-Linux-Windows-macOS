@@ -127,7 +127,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             )
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
             payload = json.loads(json_path.read_text(encoding="utf-8"))
-            self.assertEqual(payload["schema_version"], "2.0")
+            self.assertEqual(payload["schema_version"], "2.1")
             self.assertEqual(payload["analysis"]["score"], 0)
             ssh_x11 = next(item for item in payload["analysis"]["checks"] if item["id"] == "SSH-04")
             self.assertEqual(ssh_x11["status"], "not_assessed")
@@ -236,9 +236,11 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 json_path = root / f"report{index}.json"
                 source.write_text(
                     f"Host: {host}\n== SSH Configuration\npermitrootlogin no\n"
-                    "passwordauthentication no\npermitemptypasswords no\n"
+                    "passwordauthentication no\npermitemptypasswords no\nx11forwarding no\n"
                     "== Firewall Status\nStatus: active\n"
-                    "== Disk Encryption\ncrypto_LUKS\n",
+                    "== Disk Encryption\nNAME TYPE FSTYPE\ncryptroot crypt crypto_LUKS\n"
+                    "== Kernel Hardening Signals\nkernel.randomize_va_space = 2\n"
+                    "net.ipv4.conf.all.rp_filter = 1\n",
                     encoding="utf-8",
                 )
                 subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
