@@ -77,7 +77,8 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 Each script:
 - Requires no installation — uses only tools built into the OS.
-- Generates TXT (plain text), HTML (an actionable findings dashboard), and JSON (machine-readable).\n- Adds a limited CIS-aligned starter score and Critical/High/Medium/Low findings where evidence is available; this is heuristic triage, not a certification.
+- Generates TXT (plain text), HTML (an actionable findings dashboard), and JSON (machine-readable).
+- Adds a limited CIS-aligned starter score and Critical/High/Medium/Low findings where evidence is available; this is heuristic triage, not a certification.
 - Is read-only / non-destructive — it only inspects and reports, never changes system state.
 
 ### What the scripts check
