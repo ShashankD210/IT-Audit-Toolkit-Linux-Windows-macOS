@@ -87,6 +87,15 @@ run "dscl . -read /Groups/admin GroupMembership"
 section "FileVault (Disk Encryption) Status"
 run "fdesetup status"
 
+section "SSH Configuration"
+if command -v sshd >/dev/null 2>&1; then
+    run "sshd -T 2>/dev/null | grep -Ei '^(permitrootlogin|passwordauthentication|permitemptypasswords|protocol|x11forwarding)'"
+elif [ -f /etc/ssh/sshd_config ]; then
+    run "grep -Ei '^[[:space:]]*(PermitRootLogin|PasswordAuthentication|PermitEmptyPasswords|Protocol|X11Forwarding)' /etc/ssh/sshd_config"
+else
+    echo "No sshd binary or /etc/ssh/sshd_config found — SSH server may not be installed." >> "$OUT"
+fi
+
 section "Firewall Status"
 run "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate"
 run "/usr/libexec/ApplicationFirewall/socketfilterfw --listapps"
