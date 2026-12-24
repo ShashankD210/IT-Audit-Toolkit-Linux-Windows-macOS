@@ -55,6 +55,7 @@ jobs:
           try { & (Join-Path $env:GITHUB_WORKSPACE 'scripts/windows/windows_audit.ps1') -SelfTest } finally { Pop-Location }
           $json = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.json') -Raw | ConvertFrom-Json
           if ($json.host -ne 'synthetic-host.example.invalid') { throw 'Unexpected synthetic host value.' }
+          if ($json.platform -ne 'Windows' -or $json.schema_version -ne '2.1') { throw 'Windows JSON schema/platform metadata is missing.' }
           if ($json.sections -isnot [array]) { throw 'Legacy sections array shape was not preserved.' }
           if ($json.sections.Count -ne 6) { throw 'Expected six synthetic report sections.' }
           if ($null -eq $json.analysis) { throw 'Windows posture analysis is missing.' }
@@ -91,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Generate SPDX SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@v0.24.3
         with:
           path: .
           format: spdx-json
