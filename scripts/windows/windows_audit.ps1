@@ -80,6 +80,8 @@ function Get-PostureAnalysis() {
             } else {
                 $passed++; $checks += [ordered]@{ id = $rule.id; status = 'pass' }
             }
+        } else {
+            $checks += [ordered]@{ id = $rule.id; status = 'not_assessed' }
         }
     }
     $firewall = ($script:sectionData["Firewall Status"] -join "`n")
@@ -91,6 +93,8 @@ function Get-PostureAnalysis() {
         } else {
             $passed++; $checks += [ordered]@{ id = 'WIN-FW-01'; status = 'pass' }
         }
+    } else {
+        $checks += [ordered]@{ id = 'WIN-FW-01'; status = 'not_assessed' }
     }
     $bitlocker = ($script:sectionData["Disk Encryption (BitLocker)"] -join "`n")
     if ($bitlocker -match 'ProtectionStatus\s*:\s*(On|Off)') {
@@ -100,8 +104,36 @@ function Get-PostureAnalysis() {
         } else {
             $passed++; $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'pass' }
         }
+    } else {
+        $checks += [ordered]@{ id = 'WIN-ENC-01'; status = 'not_assessed' }
     }
-    $assessed = $checks.Count
+    $defender = ($script:sectionData["Antivirus / Defender Status"] -join "`n")
+    if ($defender -match 'RealTimeProtectionEnabled\s*:\s*(True|False)') {
+        if ($defender -match 'RealTimeProtectionEnabled\s*:\s*False') {
+            $findings += [ordered]@{ id = 'WIN-DEF-01'; title = 'Enable Microsoft Defender real-time protection'; area = 'Endpoint Protection'; severity = 'Critical'; status = 'fail'; evidence = $defender; recommendation = 'Enable Microsoft Defender real-time protection or verify an approved enterprise endpoint protection replacement.'; reference = 'CIS-aligned Windows endpoint protection baseline.' }
+            $checks += [ordered]@{ id = 'WIN-DEF-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-DEF-01'; status = 'pass' }
+        }
+    } else { $checks += [ordered]@{ id = 'WIN-DEF-01'; status = 'not_assessed' } }
+    $policy = ($script:sectionData["Local Group Policy — Key Security Settings"] -join "`n")
+    if ($policy -match 'UAC Enabled \(1=yes\):\s*[01]') {
+        if ($policy -match 'UAC Enabled \(1=yes\):\s*0') {
+            $findings += [ordered]@{ id = 'WIN-UAC-01'; title = 'Enable User Account Control'; area = 'Access Control'; severity = 'High'; status = 'fail'; evidence = $policy; recommendation = 'Enable UAC (EnableLUA=1) and enforce approved elevation policies.'; reference = 'CIS-aligned Windows security baseline.' }
+            $checks += [ordered]@{ id = 'WIN-UAC-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-UAC-01'; status = 'pass' }
+        }
+    } else { $checks += [ordered]@{ id = 'WIN-UAC-01'; status = 'not_assessed' } }
+    if ($policy -match 'SMBv1 Feature State:\s*(Enabled|Disabled)') {
+        if ($policy -match 'SMBv1 Feature State:\s*Enabled') {
+            $findings += [ordered]@{ id = 'WIN-SMB-01'; title = 'Disable SMBv1'; area = 'Network'; severity = 'High'; status = 'fail'; evidence = $policy; recommendation = 'Disable the SMBv1 optional feature unless a formally approved legacy dependency exists.'; reference = 'CIS-aligned Windows network baseline.' }
+            $checks += [ordered]@{ id = 'WIN-SMB-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-SMB-01'; status = 'pass' }
+        }
+    } else { $checks += [ordered]@{ id = 'WIN-SMB-01'; status = 'not_assessed' } }
+    $assessed = @($checks | Where-Object { $_.status -in @('pass','fail') }).Count
     $score = if ($assessed -gt 0) { [math]::Round(($passed / $assessed) * 100) } else { $null }
     return [ordered]@{
         framework = 'CIS-aligned starter baseline (heuristic; not a CIS certification)'
@@ -109,6 +141,14 @@ function Get-PostureAnalysis() {
         assessed_checks = $assessed
         passed_checks = $passed
         failed_checks = $findings.Count
+        not_assessed_checks = @($checks | Where-Object { $_.status -eq 'not_assessed' }).Count
+        coverage_percent = if ($checks.Count -gt 0) { [math]::Round(($assessed / $checks.Count) * 100) } else { 0 }
+        severity_counts = [ordered]@{
+            Critical = @($findings | Where-Object { $_.severity -eq 'Critical' }).Count
+            High = @($findings | Where-Object { $_.severity -eq 'High' }).Count
+            Medium = @($findings | Where-Object { $_.severity -eq 'Medium' }).Count
+            Low = @($findings | Where-Object { $_.severity -eq 'Low' }).Count
+        }
         checks = @($checks)
         findings = @($findings)
     }
@@ -240,13 +280,24 @@ Write-Run "OpenSSH Server Settings" {
 }
 
 Write-Section "Firewall Status"
-Write-Run "Firewall Profiles" { Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction }
+Write-Run "Firewall Profiles" {
+    Get-NetFirewallProfile | ForEach-Object {
+        "$($_.Name) Enabled: $($_.Enabled); DefaultInboundAction: $($_.DefaultInboundAction); DefaultOutboundAction: $($_.DefaultOutboundAction)"
+    }
+}
 
 Write-Section "Antivirus / Defender Status"
-Write-Run "Defender Status" { Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureLastUpdated }
+Write-Run "Defender Status" {
+    $status = Get-MpComputerStatus
+    "AMServiceEnabled: $($status.AMServiceEnabled)`nAntivirusEnabled: $($status.AntivirusEnabled)`nRealTimeProtectionEnabled: $($status.RealTimeProtectionEnabled)`nAntivirusSignatureLastUpdated: $($status.AntivirusSignatureLastUpdated)"
+}
 
 Write-Section "Disk Encryption (BitLocker)"
-Write-Run "BitLocker Volumes" { Get-BitLockerVolume | Select-Object MountPoint, VolumeStatus, EncryptionPercentage, ProtectionStatus }
+Write-Run "BitLocker Volumes" {
+    Get-BitLockerVolume | ForEach-Object {
+        "$($_.MountPoint) VolumeStatus: $($_.VolumeStatus); EncryptionPercentage: $($_.EncryptionPercentage); ProtectionStatus: $($_.ProtectionStatus)"
+    }
+}
 
 Write-Section "Network — Listening Ports"
 Write-Run "TCP Listeners" { Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess | Sort-Object LocalPort }
