@@ -122,7 +122,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 "== SSH Configuration\n"
                 "permitrootlogin yes\npasswordauthentication yes\npermitemptypasswords yes\n"
                 "== Firewall Status\nStatus: inactive\n"
-                "== Disk Encryption\n{\"blockdevices\":[{\"name\":\"cryptroot\",\"type\":\"crypt\",\"fstype\":\"ext4\",\"mountpoints\":[\"/\"]}]}\n",
+                "== Disk Encryption\n{\"blockdevices\":[{\"name\":\"sda1\",\"type\":\"part\",\"fstype\":\"ext4\",\"mountpoints\":[\"/\"]}]}\n",
                 encoding="utf-8",
             )
             subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
@@ -269,7 +269,7 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                     f"Host: {host}\n== SSH Configuration\npermitrootlogin no\n"
                     "passwordauthentication no\npermitemptypasswords no\nx11forwarding no\n"
                     "== Firewall Status\nStatus: active\n"
-                    "== Disk Encryption\nNAME TYPE FSTYPE\ncryptroot crypt crypto_LUKS\n"
+                    "== Disk Encryption\n{\"blockdevices\":[{\"name\":\"cryptroot\",\"type\":\"crypt\",\"fstype\":\"ext4\",\"mountpoints\":[\"/\"]}]}\n"
                     "== Kernel Hardening Signals\nkernel.randomize_va_space = 2\n"
                     "net.ipv4.conf.all.rp_filter = 1\n",
                     encoding="utf-8",
