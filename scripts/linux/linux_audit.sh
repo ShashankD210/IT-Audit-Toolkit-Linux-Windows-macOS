@@ -8,6 +8,9 @@
 
 set -uo pipefail
 
+# Audit output can contain sensitive host and account data; default to owner-only files.
+umask 077
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPORT_HELPER="${SCRIPT_DIR}/../common/report.py"
 if ! command -v python3 >/dev/null 2>&1; then
@@ -148,7 +151,7 @@ run "ls /etc/cron.d/ /etc/cron.daily/ 2>/dev/null"
 run "systemctl list-timers --no-pager"
 
 section "SUID / SGID Binaries"
-run "find / -xdev -perm -4000 -o -perm -2000 -type f 2>/dev/null | head -50"
+run "find / -xdev -type f \\( -perm -4000 -o -perm -2000 \\) -print 2>/dev/null | head -50"
 
 section "World-Writable Files (top-level scan, excludes /proc /sys)"
 run "find / -xdev -type f -perm -0002 2>/dev/null | grep -v -E '^/(proc|sys)' | head -50"

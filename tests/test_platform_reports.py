@@ -2,6 +2,7 @@ import json
 import os
 import pathlib
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,9 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             self.assertEqual(len(json_files), 1)
             self.assertEqual(len(html_files), 1)
             self.assertEqual(len(txt_files), 1)
+            if os.name == "posix":
+                for report_path in (json_files[0], html_files[0], txt_files[0]):
+                    self.assertEqual(stat.S_IMODE(report_path.stat().st_mode), 0o600)
             payload = json.loads(json_files[0].read_text(encoding="utf-8"))
             self.assertEqual(payload["host"], host)
             self.assertTrue(payload["sections"])
