@@ -167,6 +167,11 @@ def analyze(platform, sections):
               lambda x: bool(re.search(r"enabled", x)),
               "High", "Disable the SMBv1 optional feature unless a formally approved legacy dependency exists.",
               "CIS-aligned Windows network baseline; validate for the Windows edition.")
+        rdp = _matching_evidence(uac_section, r"rdp disabled \(1=yes\):\s*[01]")
+        check("WIN-RDP-01", "Review Remote Desktop exposure", "Remote Access", rdp,
+              lambda x: bool(re.search(r":\s*0\b", x)),
+              "High", "Disable Remote Desktop when it is not required. If required, restrict access to approved networks and enforce Network Level Authentication.",
+              "CIS-aligned Windows remote access baseline; validate for the Windows edition.")
 
     assessed = [item for item in checks if item["status"] in ("pass", "fail")]
     passed = sum(item["status"] == "pass" for item in assessed)

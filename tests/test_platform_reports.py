@@ -191,8 +191,8 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 "== Firewall Status\nDomain Enabled: True\nPrivate Enabled: True\nPublic Enabled: True\n"
                 "== Disk Encryption (BitLocker)\nProtectionStatus : On\n"
                 "== Antivirus / Defender Status\nRealTimeProtectionEnabled : False\n"
-                "== Local Group Policy — Key Security Settings\nUAC Enabled (1=yes): 0\nSMBv1 Feature State: Enabled\n",
-                {"WIN-DEF-01", "WIN-UAC-01", "WIN-SMB-01"},
+                "== Local Group Policy — Key Security Settings\nRDP Disabled (1=yes): 0\nUAC Enabled (1=yes): 0\nSMBv1 Feature State: Enabled\n",
+                {"WIN-DEF-01", "WIN-UAC-01", "WIN-SMB-01", "WIN-RDP-01"},
             ),
         }
         for platform, (report_text, expected_failures) in cases.items():

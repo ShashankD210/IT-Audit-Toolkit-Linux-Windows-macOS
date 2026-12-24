@@ -25,6 +25,7 @@ This file lists the toolkit's local rule identifiers. These identifiers are **no
 | WIN-DEF-01 | Windows | Microsoft Defender real-time protection | Critical | Third-party endpoint protection requires separate approved evidence and is not auto-detected as equivalent. |
 | WIN-UAC-01 | Windows | EnableLUA registry signal | High | Does not validate every UAC prompt/elevation policy. |
 | WIN-SMB-01 | Windows | SMBv1 optional-feature state | High | Does not inspect SMB signing, SMB encryption, or server/client policy in depth. |
+| WIN-RDP-01 | Windows | fDenyTSConnections registry value | High | Flags enabled RDP for review; does not evaluate Network Level Authentication, firewall scope, RD Gateway, or compensating controls. |
 
 ## Scoring and coverage
 

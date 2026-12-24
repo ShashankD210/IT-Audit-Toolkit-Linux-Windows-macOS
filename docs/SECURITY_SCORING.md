@@ -20,7 +20,7 @@ Checks with missing or ambiguous evidence are marked `not_assessed` and excluded
 - Linux checks include SSH directives, firewall evidence, block-device encryption signals, ASLR (`kernel.randomize_va_space`), and reverse-path filtering (`net.ipv4.conf.all.rp_filter`). Validate all relevant physical and logical volumes independently.
 - macOS adds Gatekeeper assessment and System Integrity Protection checks; Windows adds Defender real-time protection, UAC, and SMBv1 checks to its firewall, OpenSSH, and BitLocker checks.
 - Firewall and encryption checks can be incomplete on hosts where commands are unavailable or privileges are restricted. The report exposes assessment coverage and per-control `not_assessed` statuses; missing evidence is not treated as a pass.
-- Windows checks use explicit command output for OpenSSH directives, Firewall profiles, BitLocker protection, Defender real-time protection, UAC, and SMBv1. This does not replace full Group Policy or effective OpenSSH configuration evaluation.
+- Windows checks use explicit command output for OpenSSH directives, Firewall profiles, BitLocker protection, Defender real-time protection, UAC, SMBv1, and the RDP enablement registry signal. An enabled RDP service is flagged for review; the check does not evaluate Network Level Authentication, firewall scope, RD Gateway, or compensating controls. This does not replace full Group Policy or effective OpenSSH configuration evaluation.
 - Severity is a triage aid, not a substitute for business impact, exploitability, asset criticality, or compensating controls.
 
 ## Benchmark alignment
