@@ -25,19 +25,19 @@ def _matching_evidence(text, pattern):
 
 def _linux_firewall_evidence(text):
     """Prefer explicit active service state, then an input-chain default policy."""
-    if re.search(r"(?im)^status:\\s*active\\b", text):
+    if re.search(r"(?im)^status:\s*active\b", text):
         return "UFW status: active"
-    if re.search(r"(?im)^running\\s*$", text):
+    if re.search(r"(?im)^running\s*$", text):
         return "firewalld state: running"
-    nft = re.search(r"(?is)chain\\s+input\\s*\\{([^}]*)\\}", text)
+    nft = re.search(r"(?is)chain\s+input\s*\{([^}]*)\}", text)
     if nft:
-        policy = re.search(r"(?i)policy\\s+(accept|drop|reject)\\b", nft.group(1))
+        policy = re.search(r"(?i)policy\s+(accept|drop|reject)\b", nft.group(1))
         if policy:
             return "nftables input chain policy: " + policy.group(1)
-    iptables = re.search(r"(?im)^chain input \\(policy (accept|drop|reject)\\)", text)
+    iptables = re.search(r"(?im)^chain input \(policy (accept|drop|reject)\)", text)
     if iptables:
         return "iptables input chain policy: " + iptables.group(1)
-    if re.search(r"(?im)^status:\\s*inactive\\b", text):
+    if re.search(r"(?im)^status:\s*inactive\b", text):
         return "UFW status: inactive"
     return ""
 
@@ -87,7 +87,7 @@ def analyze(platform, sections):
         firewall_raw = _section_text(sections, "Firewall Status")
         firewall = _linux_firewall_evidence(firewall_raw)
         check("FW-01", "Host firewall is enabled", "Firewall", firewall,
-              lambda x: bool(re.search(r"status:\\s*inactive|policy accept", x)),
+              lambda x: bool(re.search(r"status:\s*inactive|policy accept", x)),
               "High", "Enable and configure the host firewall (for example, UFW, firewalld, nftables, or iptables) with an approved inbound policy.",
               "CIS-aligned network firewall baseline.")
         encryption_raw = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
