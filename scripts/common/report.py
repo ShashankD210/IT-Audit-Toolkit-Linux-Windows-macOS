@@ -23,6 +23,41 @@ def _matching_evidence(text, pattern):
     return "\n".join(line.strip() for line in text.splitlines() if re.search(pattern, line, re.I))
 
 
+def _linux_mounted_volume_encryption(text):
+    """Assess each mounted block filesystem exposed by lsblk JSON."""
+    match = re.search(r'(?s)\{\s*"blockdevices"\s*:.*\}', text)
+    if not match:
+        return ""
+    try:
+        tree = json.loads(match.group(0)).get("blockdevices", [])
+    except (json.JSONDecodeError, AttributeError, TypeError):
+        return ""
+    mounted = []
+
+    def visit(nodes, ancestors=()):
+        for node in nodes or []:
+            kind = str(node.get("type", "")).lower()
+            chain = ancestors + (kind,)
+            mountpoints = node.get("mountpoints")
+            if mountpoints is None:
+                mountpoints = node.get("mountpoint")
+            if isinstance(mountpoints, str):
+                mountpoints = [mountpoints]
+            for mountpoint in mountpoints or []:
+                if mountpoint and str(mountpoint).strip() and str(mountpoint).lower() != "[swap]":
+                    encrypted = "crypt" in chain or str(node.get("fstype", "")).lower() == "crypto_luks"
+                    mounted.append((str(mountpoint), str(node.get("name", "unknown")), encrypted))
+            visit(node.get("children", []), chain)
+
+    visit(tree)
+    if not mounted:
+        return ""
+    unencrypted = [(mount, name) for mount, name, encrypted in mounted if not encrypted]
+    details = ", ".join(f"{mount} ({name})" for mount, name in unencrypted[:12])
+    return (f"Mounted block filesystems: {len(mounted)}; unencrypted mounted filesystems: "
+            f"{len(unencrypted)}" + (f"; unencrypted: {details}" if details else "; all mounted entries have a crypt ancestor"))
+
+
 def _linux_firewall_evidence(text):
     """Prefer explicit active service state, then an input-chain default policy."""
     if re.search(r"(?im)^status:\s*active\b", text):
@@ -91,11 +126,11 @@ def analyze(platform, sections):
               "High", "Enable and configure the host firewall (for example, UFW, firewalld, nftables, or iptables) with an approved inbound policy.",
               "CIS-aligned network firewall baseline.")
         encryption_raw = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
-        encryption = encryption_raw if re.search(r"(?m)^name\b.*\btype\b.*\bfstype\b", encryption_raw) else ""
-        check("ENC-01", "System storage encryption is evidenced", "Encryption", encryption,
-              lambda x: "crypto_luks" not in x and "crypt" not in x and "encrypted" not in x,
-              "High", "Verify full-disk or volume encryption (for example, LUKS) and document the approved key-management process.",
-              "CIS-aligned storage protection baseline.")
+        encryption = _linux_mounted_volume_encryption(encryption_raw)
+        check("ENC-01", "All mounted block filesystems have encryption evidence", "Encryption", encryption,
+              lambda x: bool(re.search(r"unencrypted mounted filesystems:\s*[1-9]", x)),
+              "High", "Review each mounted block filesystem. Encrypt sensitive data volumes with an approved mechanism and verify key custody; document approved exceptions.",
+              "No single distribution-independent CIS recommendation covers every storage topology. See the versioned crosswalk for supported benchmark scope.")
     elif platform.lower() == "macos":
         firewall_raw = _section_text(sections, "Firewall Status")
         firewall = "\n".join(line for line in firewall_raw.splitlines()
@@ -118,6 +153,12 @@ def analyze(platform, sections):
                         len(re.findall(r"enabled\s*[:=]\s*true", x)) < 3,
               "High", "Enable Domain, Private, and Public Windows Firewall profiles and apply approved inbound rules.",
               "CIS Windows benchmark family; confirm the benchmark release for the installed Windows version.")
+        inbound_default = _matching_evidence(firewall, r"defaultinboundaction\s*:\s*(block|allow)")
+        check("WIN-FW-02", "Block unsolicited inbound traffic by default", "Firewall", inbound_default,
+              lambda x: len(re.findall(r"defaultinboundaction\s*:\s*block", x, re.I)) < 3 or
+                        bool(re.search(r"defaultinboundaction\s*:\s*allow", x, re.I)),
+              "High", "Set the effective inbound default action to Block for Domain, Private, and Public profiles; retain explicit, least-privilege allow rules.",
+              "CIS Windows Firewall profile guidance; see the versioned crosswalk and verify the target edition/profile.")
         encryption = _section_text(sections, "Disk Encryption (BitLocker)")
         check("ENC-01", "BitLocker protection is enabled", "Encryption", encryption,
               lambda x: "protectionstatus" not in x or
@@ -171,7 +212,16 @@ def analyze(platform, sections):
         check("WIN-RDP-01", "Review Remote Desktop exposure", "Remote Access", rdp,
               lambda x: bool(re.search(r":\s*0\b", x)),
               "High", "Disable Remote Desktop when it is not required. If required, restrict access to approved networks and enforce Network Level Authentication.",
-              "CIS-aligned Windows remote access baseline; validate for the Windows edition.")
+              "CIS Windows remote-access recommendation; see versioned crosswalk.")
+        nla = _matching_evidence(uac_section, r"nla required \(1=yes\):\s*[01]")
+        if re.search(r"rdp disabled \(1=yes\):\s*1\b", rdp):
+            nla_evidence = "RDP is disabled; Network Level Authentication is not applicable to an inactive listener."
+        else:
+            nla_evidence = nla
+        check("WIN-RDP-02", "Require Network Level Authentication for Remote Desktop", "Remote Access", nla_evidence,
+              lambda x: bool(re.search(r":\s*0\b", x)),
+              "High", "Require Network Level Authentication for enabled Remote Desktop listeners and verify the effective policy setting.",
+              "CIS Windows remote-access recommendation; see versioned crosswalk.")
 
     assessed = [item for item in checks if item["status"] in ("pass", "fail")]
     passed = sum(item["status"] == "pass" for item in assessed)
