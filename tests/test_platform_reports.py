@@ -235,12 +235,12 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 html_path = root / f"report{index}.html"
                 json_path = root / f"report{index}.json"
                 source.write_text(
-                    f"Host: {host}\\n== SSH Configuration\\npermitrootlogin no\\n"
-                    "passwordauthentication no\\npermitemptypasswords no\\nx11forwarding no\\n"
-                    "== Firewall Status\\nStatus: active\\n"
-                    "== Disk Encryption\\nNAME TYPE FSTYPE\\ncryptroot crypt crypto_LUKS\\n"
-                    "== Kernel Hardening Signals\\nkernel.randomize_va_space = 2\\n"
-                    "net.ipv4.conf.all.rp_filter = 1\\n",
+                    f"Host: {host}\n== SSH Configuration\npermitrootlogin no\n"
+                    "passwordauthentication no\npermitemptypasswords no\nx11forwarding no\n"
+                    "== Firewall Status\nStatus: active\n"
+                    "== Disk Encryption\nNAME TYPE FSTYPE\ncryptroot crypt crypto_LUKS\n"
+                    "== Kernel Hardening Signals\nkernel.randomize_va_space = 2\n"
+                    "net.ipv4.conf.all.rp_filter = 1\n",
                     encoding="utf-8",
                 )
                 subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
