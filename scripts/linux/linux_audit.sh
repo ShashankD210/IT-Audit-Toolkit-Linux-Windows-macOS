@@ -139,7 +139,7 @@ fi
 
 section "Disk Encryption"
 if command -v lsblk >/dev/null 2>&1; then
-    run "lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINTS"
+    run "lsblk -J -o NAME,TYPE,FSTYPE,MOUNTPOINTS 2>/dev/null || lsblk -J -o NAME,TYPE,FSTYPE,MOUNTPOINT 2>/dev/null"
 else
     echo "lsblk unavailable — disk encryption status not assessed." >> "$OUT"
 fi
