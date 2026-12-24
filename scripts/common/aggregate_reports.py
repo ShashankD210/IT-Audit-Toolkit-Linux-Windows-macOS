@@ -17,7 +17,7 @@ def load_report(path):
         raise ValueError(f"cannot read report {path.name}: {error}") from error
     if not isinstance(payload, dict):
         raise ValueError(f"report {path.name} must contain a JSON object")
-    analysis = payload.get("analysis")
+    analysis = payload.get("analysis", {})
     if not isinstance(analysis, dict):
         raise ValueError(f"report {path.name} has no analysis object")
     if not isinstance(analysis.get("findings", []), list):
