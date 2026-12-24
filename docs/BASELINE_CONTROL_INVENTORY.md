@@ -8,7 +8,10 @@ This file lists the toolkit's local rule identifiers. These identifiers are **no
 | SSH-02 | Linux, macOS | PasswordAuthentication directive | Medium | Password authentication may be required by an approved policy. |
 | SSH-03 | Linux, macOS | PermitEmptyPasswords directive | Critical | Only assessed when the setting is explicitly present. |
 | SSH-04 | Linux, macOS | X11Forwarding directive | Low | Only assessed when the setting is explicitly present. |
-| WIN-SSH-01–04 | Windows | Explicit OpenSSH server config directives | Varies | Does not evaluate all included files or effective server configuration. |
+| WIN-SSH-01 | Windows | PermitRootLogin directive | High | Does not evaluate all included files or effective server configuration. |
+| WIN-SSH-02 | Windows | PasswordAuthentication directive | Medium | Does not evaluate all included files or effective server configuration. |
+| WIN-SSH-03 | Windows | PermitEmptyPasswords directive | Critical | Does not evaluate all included files or effective server configuration. |
+| WIN-SSH-04 | Windows | X11Forwarding directive | Low | Does not evaluate all included files or effective server configuration. |
 | FW-01 | Linux | UFW active status, firewalld running state, nftables evidence | High | Does not fully evaluate rule quality, interface scope, or default policy across firewall engines. |
 | FW-01 | macOS | Application Firewall global state | High | Does not assess every per-application exception. |
 | WIN-FW-01 | Windows | Domain, Private, and Public profile enabled states | High | Does not assess every inbound/outbound rule or profile policy source. |
