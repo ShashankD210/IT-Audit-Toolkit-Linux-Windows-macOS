@@ -8,7 +8,7 @@
 | Platform scope | Benchmark release | Profiles | Official CIS catalog |
 |---|---|---|---|
 | Ubuntu Linux 24.04 LTS | v2.0.0 | Level 1 Server, Level 2 Server, Level 1 Workstation, Level 2 Workstation | https://www.cisecurity.org/benchmark/ubuntu_linux |
-| Windows 11 Enterprise | v5.1.1 (current catalog release) | Level 1, Level 2 | https://www.cisecurity.org/benchmark/microsoft_windows_desktop |
+| Windows 11 Enterprise | v5.1.0 (current catalog release) | Level 1, Level 2 | https://www.cisecurity.org/benchmark/microsoft_windows_desktop |
 | Microsoft Intune for Defender Anti-Virus | v1.0.0 (separate Intune policy benchmark) | Intune policy profile; not a direct match for this endpoint-local Defender status probe | https://www.cisecurity.org/cybersecurity-tools/cis-cat-pro-assessor/cis-benchmarks-supported-by-cis-cat-pro |
 | Apple macOS 15.0 Sequoia | v3.0.0 (December 2026 release) | Level 1, Level 2 | https://www.cisecurity.org/benchmark/apple_os |
 
@@ -26,8 +26,8 @@ The selected OS versions are explicit, versioned targets, not a claim that every
 | WIN-SSH-01–04 | Windows 11 Enterprise v5.1.0; L1/L2 | — | No direct Windows 11 recommendation mapping verified for the OpenSSH optional server configuration. |
 | FW-01 (Linux) | Ubuntu 24.04 LTS v2.0.0; L1 Server/Workstation | — | **No direct mapping.** Local rule accepts UFW, firewalld, nftables, or iptables; a UFW-specific recommendation cannot represent all these implementations. |
 | FW-01 (macOS) | macOS 15 Sequoia v3.0.0; L1/L2 | — | No exact release-specific recommendation ID verified. |
-| WIN-FW-01 | Windows 11 Enterprise v5.1.0; L1 | — | No exact ID verified against v5.1.1. Prior Windows 11 benchmark releases use per-profile firewall-state recommendations; revalidate IDs and profile scope against v5.1.1 before attaching them. |
-| WIN-FW-02 | Windows 11 Enterprise v5.1.0; L1 | — | No exact ID verified against v5.1.1. The local control assesses all three effective ActiveStore default inbound actions; do not map one profile's recommendation to all three without checking the benchmark. |
+| WIN-FW-01 | Windows 11 Enterprise v5.1.0; L1 | — | No exact ID verified against v5.1.0. Prior Windows 11 benchmark releases use per-profile firewall-state recommendations; revalidate IDs and profile scope against v5.1.0 before attaching them. |
+| WIN-FW-02 | Windows 11 Enterprise v5.1.0; L1 | — | No exact ID verified against v5.1.0. The local control assesses all three effective ActiveStore default inbound actions; do not map one profile's recommendation to all three without checking the benchmark. |
 | ENC-01 (Linux) | Ubuntu 24.04 LTS v2.0.0; L1/L2 Server and Workstation | — | No single exact recommendation maps to this local all-mounted-volume LUKS ancestry heuristic. Benchmark storage recommendations are more specific to filesystem layout and implementation. |
 | ENC-01 (macOS) | macOS 15 Sequoia v3.0.0; L1/L2 | — | No exact v3.0.0 recommendation ID verified. Prior Sequoia v2.0.0 materials used 2.6.6 for FileVault; that prior-version ID is not asserted for v3.0.0. |
 | WIN-ENC-01 | Windows 11 Enterprise v5.1.0; L1/L2 | — | No exact ID verified. BitLocker and recovery-key escrow requirements must be checked against the selected Windows profile and edition. |
@@ -39,8 +39,8 @@ The selected OS versions are explicit, versioned targets, not a claim that every
 | WIN-DEF-01 | Microsoft Defender Antivirus v1.0.1; selected profile | — | CIS-CAT coverage lists Microsoft Intune for Defender Anti-Virus v1.0.0; that benchmark is Intune policy scope and is not treated as a direct match for this endpoint-local status probe. No exact recommendation mapping is asserted. |
 | WIN-UAC-01 | Windows 11 Enterprise v5.1.0; L1/L2 | — | No exact recommendation ID verified for the single `EnableLUA` registry signal. UAC recommendations can cover additional policy settings. |
 | WIN-SMB-01 | Windows 11 Enterprise v5.1.0; L1/L2 | — | No exact recommendation ID verified for the optional-feature state alone. SMB signing, encryption, and protocol policy are outside this local check. |
-| WIN-RDP-01 | Windows 11 Enterprise v5.1.0; L2 candidate | 18.10.57.3.2.1 — Allow users to connect remotely by using Remote Desktop Services | **Prior-version reference only:** this ID/title/profile was confirmed in v5.1.0 material (L2). The official catalog now lists v5.1.1; revalidate the ID and wording against v5.1.1 before reporting formal compliance. |
-| WIN-RDP-02 | Windows 11 Enterprise v5.1.0; L1 candidate | 18.10.57.3.9.4 — Require user authentication for remote connections by using Network Level Authentication | **Prior-version reference only:** this ID/title/profile was confirmed in v5.1.0 material (L1). The official catalog now lists v5.1.1; revalidate the ID and wording against v5.1.1 before reporting formal compliance. |
+| WIN-RDP-01 | Windows 11 Enterprise v5.1.0; L2 candidate | 18.10.57.3.2.1 — Allow users to connect remotely by using Remote Desktop Services | **Reference located in v5.1.0:** the ID/title appears in the named benchmark material. The local registry signal is not equivalent to the complete benchmark audit procedure; verify profile applicability and full evidence requirements in the licensed benchmark before reporting compliance. |
+| WIN-RDP-02 | Windows 11 Enterprise v5.1.0; L1 candidate | 18.10.57.3.9.4 — Require user authentication for remote connections by using Network Level Authentication | **Reference located in v5.1.0:** the ID/title appears in the named benchmark material. The local registry signal is not equivalent to the complete benchmark audit procedure; verify profile applicability and full evidence requirements in the licensed benchmark before reporting compliance. |
 
 ## Interpretation rules
 
