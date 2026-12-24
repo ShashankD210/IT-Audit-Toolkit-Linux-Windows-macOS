@@ -225,6 +225,21 @@ class SyntheticPlatformReportTests(unittest.TestCase):
                 control = next(item for item in analysis["checks"] if item["id"] == "ENC-01")
                 self.assertEqual(control["status"], expected)
 
+    def test_windows_nla_is_not_required_when_rdp_is_disabled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source, html_path, json_path = root / "input.txt", root / "report.html", root / "report.json"
+            source.write_text(
+                "Host: rdp-disabled.example.invalid\\n"
+                "== Local Group Policy — Key Security Settings\\n"
+                "RDP Disabled (1=yes): 1\\nNLA Required (1=yes): 0\\n",
+                encoding="utf-8",
+            )
+            subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Windows"], check=True)
+            analysis = json.loads(json_path.read_text(encoding="utf-8"))["analysis"]
+            control = next(item for item in analysis["checks"] if item["id"] == "WIN-RDP-02")
+            self.assertEqual(control["status"], "pass")
+
     def test_fleet_aggregator_accepts_legacy_windows_report(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
