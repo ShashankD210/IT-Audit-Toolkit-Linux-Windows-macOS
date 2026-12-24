@@ -72,7 +72,7 @@ jobs:
           if ($json.analysis.framework -notmatch 'not a CIS certification') { throw 'CIS baseline disclaimer is missing.' }
           if ($json.analysis.coverage_percent -le 0) { throw 'Windows assessment coverage is missing.' }
           $failedIds = @($json.analysis.findings | ForEach-Object { $_.id })
-          foreach ($expected in @('WIN-DEF-01','WIN-UAC-01','WIN-SMB-01')) { if ($failedIds -notcontains $expected) { throw "Expected synthetic Windows finding $expected was not generated." } }
+          foreach ($expected in @('WIN-DEF-01','WIN-UAC-01','WIN-SMB-01','WIN-RDP-01')) { if ($failedIds -notcontains $expected) { throw "Expected synthetic Windows finding $expected was not generated." } }
           if ($json.sections[0].name -ne 'System Identification' -or $json.sections[0].data -notmatch 'Synthetic OS') { throw 'Legacy {name,data} entry shape or data was not preserved.' }
           $html = Get-Content (Join-Path $out 'windows_audit_synthetic-host.example.invalid_20000101_000000.html') -Raw
           if ($html -notmatch '&lt;synthetic&gt;') { throw 'HTML output did not escape synthetic content.' }
