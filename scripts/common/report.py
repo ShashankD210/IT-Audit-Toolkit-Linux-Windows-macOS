@@ -14,13 +14,13 @@ def _section_text(sections, *names):
 
 def _setting_evidence(text, key):
     """Return only the first explicit setting for a directive."""
-    match = re.search(r"(?im)^\\s*" + re.escape(key) + r"\\s+(\\S+)", text)
+    match = re.search(r"(?im)^\s*" + re.escape(key) + r"\s+(\S+)", text)
     return match.group(0).strip() if match else ""
 
 
 def _matching_evidence(text, pattern):
     """Return only lines containing the requested explicit evidence."""
-    return "\\n".join(line.strip() for line in text.splitlines() if re.search(pattern, line, re.I))
+    return "\n".join(line.strip() for line in text.splitlines() if re.search(pattern, line, re.I))
 
 
 def analyze(platform, sections):
@@ -48,19 +48,19 @@ def analyze(platform, sections):
         for key in ("permitrootlogin", "passwordauthentication", "permitemptypasswords", "x11forwarding")
     }
     check("SSH-01", "Disable SSH root login", "SSH", ssh_settings["permitrootlogin"],
-          lambda x: bool(re.search(r"\\byes\\b", x)),
+          lambda x: bool(re.search(r"\byes\b", x)),
           "High", "Set PermitRootLogin no in the effective sshd configuration, then validate and reload sshd.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
     check("SSH-02", "Disable SSH password authentication", "SSH", ssh_settings["passwordauthentication"],
-          lambda x: bool(re.search(r"\\byes\\b", x)),
+          lambda x: bool(re.search(r"\byes\b", x)),
           "Medium", "Prefer key-based authentication and set PasswordAuthentication no where operationally appropriate.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
     check("SSH-03", "Disallow empty SSH passwords", "SSH", ssh_settings["permitemptypasswords"],
-          lambda x: bool(re.search(r"\\byes\\b", x)),
+          lambda x: bool(re.search(r"\byes\b", x)),
           "Critical", "Set PermitEmptyPasswords no and review account authentication policy.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
     check("SSH-04", "Disable SSH X11 forwarding", "SSH", ssh_settings["x11forwarding"],
-          lambda x: bool(re.search(r"\\byes\\b", x)),
+          lambda x: bool(re.search(r"\byes\b", x)),
           "Low", "Set X11Forwarding no unless an approved use case requires it.",
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
 
@@ -111,14 +111,14 @@ def analyze(platform, sections):
 
     if platform.lower() == "linux":
         kernel = _section_text(sections, "Kernel Hardening Signals")
-        aslr = _matching_evidence(kernel, r"kernel\\.randomize_va_space\\s*=\\s*[0-9]+")
+        aslr = _matching_evidence(kernel, r"kernel\.randomize_va_space\s*=\s*[0-9]+")
         check("LINUX-KRN-01", "Enable full address-space layout randomization", "Kernel", aslr,
-              lambda x: int(re.search(r"=\\s*([0-9]+)", x).group(1)) < 2,
+              lambda x: int(re.search(r"=\s*([0-9]+)", x).group(1)) < 2,
               "Medium", "Set kernel.randomize_va_space = 2 unless a documented compatibility exception applies.",
               "CIS-aligned Linux kernel baseline; validate for the distribution and release.")
-        rp_filter = _matching_evidence(kernel, r"net\\.ipv4\\.conf\\.all\\.rp_filter\\s*=\\s*[0-9]+")
+        rp_filter = _matching_evidence(kernel, r"net\.ipv4\.conf\.all\.rp_filter\s*=\s*[0-9]+")
         check("LINUX-NET-01", "Enable reverse-path filtering", "Network", rp_filter,
-              lambda x: int(re.search(r"=\\s*([0-9]+)", x).group(1)) == 0,
+              lambda x: int(re.search(r"=\s*([0-9]+)", x).group(1)) == 0,
               "Medium", "Set net.ipv4.conf.all.rp_filter to an approved non-zero mode; assess routing requirements first.",
               "CIS-aligned Linux network baseline; validate for the distribution and release.")
     elif platform.lower() == "macos":
@@ -130,23 +130,23 @@ def analyze(platform, sections):
               "CIS-aligned macOS security baseline; validate for the installed macOS release.")
         sip = _matching_evidence(security, r"system integrity protection status:")
         check("MACOS-SIP-01", "Keep System Integrity Protection enabled", "Platform Integrity", sip,
-              lambda x: bool(re.search(r"status:\\s*disabled", x)),
+              lambda x: bool(re.search(r"status:\s*disabled", x)),
               "High", "Enable System Integrity Protection using Apple's supported recovery workflow.",
               "CIS-aligned macOS security baseline; validate for the installed macOS release.")
     elif platform.lower() == "windows":
         defender = _section_text(sections, "Antivirus / Defender Status")
-        realtime = _matching_evidence(defender, r"realtimeprotectionenabled\\s*:\\s*(true|false)")
+        realtime = _matching_evidence(defender, r"realtimeprotectionenabled\s*:\s*(true|false)")
         check("WIN-DEF-01", "Enable Microsoft Defender real-time protection", "Endpoint Protection", realtime,
-              lambda x: bool(re.search(r":\\s*false\\b", x)),
+              lambda x: bool(re.search(r":\s*false\b", x)),
               "Critical", "Enable Microsoft Defender real-time protection or verify an approved enterprise endpoint protection replacement.",
               "CIS-aligned Windows endpoint protection baseline; validate for the Windows edition.")
         uac_section = _section_text(sections, "Local Group Policy — Key Security Settings")
-        uac = _matching_evidence(uac_section, r"uac enabled \\(1=yes\\):\\s*[01]")
+        uac = _matching_evidence(uac_section, r"uac enabled \(1=yes\):\s*[01]")
         check("WIN-UAC-01", "Enable User Account Control", "Access Control", uac,
-              lambda x: bool(re.search(r":\\s*0\\b", x)),
+              lambda x: bool(re.search(r":\s*0\b", x)),
               "High", "Enable UAC (EnableLUA=1) and enforce approved elevation policies.",
               "CIS-aligned Windows security baseline; validate for the Windows edition.")
-        smb = _matching_evidence(uac_section, r"smbv1 feature state:\\s*(enabled|disabled)")
+        smb = _matching_evidence(uac_section, r"smbv1 feature state:\s*(enabled|disabled)")
         check("WIN-SMB-01", "Disable SMBv1", "Network", smb,
               lambda x: bool(re.search(r"enabled", x)),
               "High", "Disable the SMBv1 optional feature unless a formally approved legacy dependency exists.",
