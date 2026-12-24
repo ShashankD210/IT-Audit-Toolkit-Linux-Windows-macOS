@@ -134,6 +134,14 @@ function Get-PostureAnalysis() {
             $passed++; $checks += [ordered]@{ id = 'WIN-SMB-01'; status = 'pass' }
         }
     } else { $checks += [ordered]@{ id = 'WIN-SMB-01'; status = 'not_assessed' } }
+    if ($policy -match 'RDP Disabled \(1=yes\):\s*[01]') {
+        if ($policy -match 'RDP Disabled \(1=yes\):\s*0') {
+            $findings += [ordered]@{ id = 'WIN-RDP-01'; title = 'Review Remote Desktop exposure'; area = 'Remote Access'; severity = 'High'; status = 'fail'; evidence = $policy; recommendation = 'Disable Remote Desktop when it is not required. If required, restrict access to approved networks and enforce Network Level Authentication.'; reference = 'CIS-aligned Windows remote access baseline.' }
+            $checks += [ordered]@{ id = 'WIN-RDP-01'; status = 'fail' }
+        } else {
+            $passed++; $checks += [ordered]@{ id = 'WIN-RDP-01'; status = 'pass' }
+        }
+    } else { $checks += [ordered]@{ id = 'WIN-RDP-01'; status = 'not_assessed' } }
     $assessed = @($checks | Where-Object { $_.status -in @('pass','fail') }).Count
     $score = if ($assessed -gt 0) { [math]::Round(($passed / $assessed) * 100) } else { $null }
     return [ordered]@{
@@ -246,7 +254,7 @@ if ($SelfTest) {
     $script:sectionData['Firewall Status'].Add("Domain Enabled: True`nPrivate Enabled: True`nPublic Enabled: True")
     $script:sectionData['Disk Encryption (BitLocker)'].Add('C: ProtectionStatus: On')
     $script:sectionData['Antivirus / Defender Status'].Add('RealTimeProtectionEnabled: False')
-    $script:sectionData['Local Group Policy — Key Security Settings'].Add("UAC Enabled (1=yes): 0`nSMBv1 Feature State: Enabled")
+    $script:sectionData['Local Group Policy — Key Security Settings'].Add("RDP Disabled (1=yes): 0`nUAC Enabled (1=yes): 0`nSMBv1 Feature State: Enabled")
     Convert-ToHtml
     Convert-ToJson
     Protect-ReportFiles
