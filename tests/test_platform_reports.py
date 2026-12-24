@@ -137,6 +137,25 @@ class SyntheticPlatformReportTests(unittest.TestCase):
             self.assertIn("PermitRootLogin", dashboard)
             self.assertIn("not a CIS certification", dashboard)
 
+
+    def test_missing_security_evidence_is_not_scored_as_a_failure_or_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = pathlib.Path(directory) / "input.txt"
+            html_path = pathlib.Path(directory) / "report.html"
+            json_path = pathlib.Path(directory) / "report.json"
+            source.write_text(
+                "Host: unknown-evidence.example.invalid\\n"
+                "== SSH Configuration\\nSSH utility unavailable\\n"
+                "== Firewall Status\\nFirewall command not found\\n"
+                "== Disk Encryption\\nlsblk unavailable\\n",
+                encoding="utf-8",
+            )
+            subprocess.run([sys.executable, str(HELPER), str(source), str(html_path), str(json_path), "Linux"], check=True)
+            analysis = json.loads(json_path.read_text(encoding="utf-8"))["analysis"]
+            self.assertIsNone(analysis["score"])
+            self.assertEqual(analysis["assessed_checks"], 0)
+            self.assertTrue(all(item["status"] == "not_assessed" for item in analysis["checks"]))
+
     def test_multi_endpoint_aggregation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
