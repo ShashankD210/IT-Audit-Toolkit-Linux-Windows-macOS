@@ -48,8 +48,8 @@ def analyze(platform, sections):
     if platform.lower() == "linux":
         firewall = _section_text(sections, "Firewall Status")
         check("FW-01", "Host firewall is enabled", "Firewall", firewall,
-              lambda x: bool(re.search(r"(status:\s*inactive|not running|inactive|firewall is not active)", x))
-              and not bool(re.search(r"(status:\s*active|running|enabled)", x)),
+              lambda x: not (bool(re.search(r"status:\s*active", x)) or
+                             bool(re.search(r"(?m)^running\s*$", x)) or "table inet" in x),
               "High", "Enable and configure the host firewall (for example, UFW, firewalld, or nftables) with an approved inbound policy.",
               "CIS-aligned network firewall baseline.")
         encryption = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
@@ -60,8 +60,8 @@ def analyze(platform, sections):
     elif platform.lower() == "macos":
         firewall = _section_text(sections, "Firewall Status")
         check("FW-01", "Application firewall is enabled", "Firewall", firewall,
-              lambda x: bool(re.search(r"(state\s+is\s+disabled|disabled|off\b|0\s*$)", x))
-              and not bool(re.search(r"(state\s+is\s+enabled|enabled|on\b)", x)),
+              lambda x: not (bool(re.search(r"state\s+is\s+enabled|firewall is enabled", x)) or
+                             bool(re.search(r"state\s*=\s*1\b", x)),
               "High", "Enable the macOS Application Firewall and review its inbound connection policy.",
               "CIS macOS benchmark family; confirm the benchmark release for the installed macOS version.")
         encryption = _section_text(sections, "FileVault (Disk Encryption) Status")
@@ -73,13 +73,13 @@ def analyze(platform, sections):
         firewall = _section_text(sections, "Firewall Status")
         check("FW-01", "Windows Firewall profiles are enabled", "Firewall", firewall,
               lambda x: bool(re.search(r"enabled\s*[:=]\s*false", x)) or
-                        (bool(re.search(r"enabled\s*[:=]\s*true", x)) is False),
+                        len(re.findall(r"enabled\s*[:=]\s*true", x)) < 3,
               "High", "Enable Domain, Private, and Public Windows Firewall profiles and apply approved inbound rules.",
               "CIS Windows benchmark family; confirm the benchmark release for the installed Windows version.")
         encryption = _section_text(sections, "Disk Encryption (BitLocker)")
         check("ENC-01", "BitLocker protection is enabled", "Encryption", encryption,
               lambda x: "protectionstatus" not in x or
-                        bool(re.search(r"protectionstatus\s*[:=]\s*(off|0)", x)),
+                        not bool(re.search(r"protectionstatus\s*[:=]\s*(on|1)", x)),
               "High", "Enable BitLocker on eligible fixed volumes and escrow recovery keys in an approved directory.",
               "CIS Windows benchmark family; confirm the benchmark release for the installed Windows version.")
 
