@@ -52,25 +52,32 @@ def analyze(platform, sections):
           "CIS-aligned SSH baseline; verify against the applicable CIS benchmark version.")
 
     if platform.lower() == "linux":
-        firewall = _section_text(sections, "Firewall Status")
+        firewall_raw = _section_text(sections, "Firewall Status")
+        firewall = "\n".join(line for line in firewall_raw.splitlines()
+                             if re.search(r"status:\s*(active|inactive)|(?m)^running\s*$|table\s+(inet|ip)\s+\w+|^chain\s+", line))
         check("FW-01", "Host firewall is enabled", "Firewall", firewall,
               lambda x: not (bool(re.search(r"status:\s*active", x)) or
-                             bool(re.search(r"(?m)^running\s*$", x)) or "table inet" in x),
+                             bool(re.search(r"(?m)^running\s*$", x)) or
+                             bool(re.search(r"table\s+(inet|ip)\s+\w+", x))),
               "High", "Enable and configure the host firewall (for example, UFW, firewalld, or nftables) with an approved inbound policy.",
               "CIS-aligned network firewall baseline.")
-        encryption = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
+        encryption_raw = _section_text(sections, "Disk Encryption", "Disk Encryption Status")
+        encryption = encryption_raw if re.search(r"(?m)^name\b.*\btype\b.*\bfstype\b", encryption_raw) else ""
         check("ENC-01", "System storage encryption is evidenced", "Encryption", encryption,
               lambda x: "crypto_luks" not in x and "crypt" not in x and "encrypted" not in x,
               "High", "Verify full-disk or volume encryption (for example, LUKS) and document the approved key-management process.",
               "CIS-aligned storage protection baseline.")
     elif platform.lower() == "macos":
-        firewall = _section_text(sections, "Firewall Status")
+        firewall_raw = _section_text(sections, "Firewall Status")
+        firewall = "\n".join(line for line in firewall_raw.splitlines()
+                             if re.search(r"firewall is (enabled|disabled)|state\s*=\s*[01]\b", line))
         check("FW-01", "Application firewall is enabled", "Firewall", firewall,
               lambda x: not (bool(re.search(r"state\s+is\s+enabled|firewall is enabled", x)) or
                              bool(re.search(r"state\s*=\s*1\b", x))),
               "High", "Enable the macOS Application Firewall and review its inbound connection policy.",
               "CIS macOS benchmark family; confirm the benchmark release for the installed macOS version.")
-        encryption = _section_text(sections, "FileVault (Disk Encryption) Status")
+        encryption_raw = _section_text(sections, "FileVault (Disk Encryption) Status")
+        encryption = encryption_raw if re.search(r"filevault is (on|off)", encryption_raw) else ""
         check("ENC-01", "FileVault is enabled", "Encryption", encryption,
               lambda x: "filevault is on" not in x and "filevault is enabled" not in x,
               "High", "Enable FileVault and escrow recovery keys using the organization's approved process.",
