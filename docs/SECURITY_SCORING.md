@@ -1,6 +1,6 @@
 # Security scoring and coverage
 
-## What the score means
+## What the score means\n\nSee [Baseline control inventory](BASELINE_CONTROL_INVENTORY.md) for each local rule ID, evidence source, severity, and known limitation.
 
 The report generators evaluate a deliberately small set of CIS-aligned starter checks for SSH, host firewall, storage encryption, and selected platform hardening settings. It assigns each failed check a severity (Critical, High, Medium, or Low), includes evidence, and gives a suggested next action. The HTML report presents a posture summary and actionable findings. JSON contains the same analysis for automation.
 
